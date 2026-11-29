@@ -6,6 +6,15 @@ import { HOLES, WHEEL } from '../sim/machines/gears.js';
 import { CARGO_RADIUS as R, fractionText } from '../sim/common.js';
 
 const ZM = -0.42; // mechanism plane
+
+// Mark an object as draggable. `spec.value(point, startPoint, startValue)` turns the pointer's
+// position on the drag plane into a (continuous) setting value.
+function draggable(obj, spec) { obj.userData.drag = spec; obj.traverse?.((o) => { o.userData.drag = spec; }); return obj; }
+const radial = (key, cx, cy, module, label, plane = 'z', cz = 0) => ({
+  key, label, plane, z: cz, y: cy,
+  value: (p) => 2 * (plane === 'y' ? Math.hypot(p.x - cx, p.z - cz) : Math.hypot(p.x - cx, p.y - cy)) / module,
+  cursor: 'nwse-resize', hint: `Drag the edge out for more teeth, in for fewer: ${label}`,
+});
 const GM = 0.014; // display gear module (meters per tooth)
 
 // A coil spring one unit long along +x (scaled to length each frame).
@@ -95,6 +104,15 @@ function leverMech(node, cfg, s, group, kind) {
   const standH = py - Y(0);
   const stand = cyl(0.03, 0.2, standH, COLORS.fulcrum, { seg: 3 }); stand.position.set(px, Y(standH / 2), ZM - 0.02); group.add(stand);
   const axle = cyl(0.04, 0.04, 0.2, 0xffd166); axle.rotation.x = Math.PI / 2; axle.position.set(px, py, ZM); group.add(axle);
+  if (kind === 'seesaw') {
+    const effortEnd = px - m.Le; // the beam's effort end stays put; the fulcrum slides
+    const spec = { key: 'fulcrum', label: 'Effort Arm', z: ZM, value: (p) => (p.x - effortEnd) * 100, cursor: 'ew-resize', hint: 'Drag the fulcrum along the beam' };
+    draggable(stand, spec); draggable(axle, spec);
+  } else if (kind === 'wheelbarrow') {
+    const loadX = px + m.Ll;
+    const spec = { key: 'loadArm', label: 'Load Arm', z: ZM, value: (p) => (loadX - p.x) * 100, cursor: 'ew-resize', hint: 'Drag the fulcrum along the beam' };
+    draggable(stand, spec); draggable(axle, spec);
+  }
   // link from the beam to the carrier
   const link = rope(0x5a6b68, 0.015); group.add(link);
   let extra = {};
@@ -115,6 +133,8 @@ function leverMech(node, cfg, s, group, kind) {
   } else {
     const housing = cyl(0.07, 0.07, 0.3, COLORS.effort); group.add(housing);
     const rod = cyl(0.03, 0.03, 1, 0xc9d3d1, { mat: { metalness: 0.6 } }); group.add(rod);
+    const spec = { key: 'effortArm', label: 'Effort Arm', z: ZM, value: (p) => (p.x - px) * 100, cursor: 'ew-resize', hint: 'Drag the piston along the beam' };
+    draggable(housing, spec); draggable(rod, spec);
     const lbl = flatLabel(`${cfg.pistonForce} N piston`, 0.07, { color: '#163b39', bg: '#fff6dc' }); group.add(lbl);
     extra = { housing, rod, lbl };
   }
@@ -156,6 +176,10 @@ function pulleyMech(node, cfg, s, group, kind) {
   const sheaves = Math.ceil(n / 2);
   const fixed = new THREE.Group(); fixed.position.set(xC, yTop - 0.05, zP); group.add(fixed);
   const moving = new THREE.Group(); group.add(moving);
+  if (kind !== 'elevator') {
+    const spec = { key: 'strands', label: 'Supporting Strands', z: zP, value: (p, p0, v0) => v0 + (p.x - p0.x) / 0.12, cursor: 'ew-resize', hint: 'Drag a pulley block sideways to add or remove strands' };
+    draggable(fixed, spec); draggable(moving, spec);
+  }
   const blockW = 0.08 + 0.07 * Math.max(1, n);
   const fb = box(blockW, 0.14, 0.1, COLORS.fulcrum); fixed.add(fb);
   const mb = box(blockW, 0.14, 0.1, COLORS.load); moving.add(mb);
@@ -185,6 +209,8 @@ function pulleyMech(node, cfg, s, group, kind) {
     eff.userData.drum = drum;
   }
   group.add(eff);
+  if (kind === 'elevator') draggable(eff, { key: 'bags', label: 'Sandbags', z: zP, value: (p, p0, v0) => v0 + (p0.y - p.y) / 0.06, cursor: 'ns-resize', hint: 'Drag the bucket down to add sandbags, up to remove them' });
+  if (kind === 'hoist') draggable(eff, { key: 'rope', label: 'Rope Reeled In', z: zP, value: (p, p0, v0) => v0 + (p0.y - p.y) * 100, cursor: 'ns-resize', hint: 'Drag the winch down to reel in more rope, up for less' });
   const effStartY = kind === 'hoist' ? Y(0.13) : Y(0.3) + (kind === 'tackle' ? cfg.effortDrop / 100 : n * cfg.targetCm / 100) + 0.15;
   return {
     update(node) {
@@ -239,13 +265,16 @@ function rackMech(node, cfg, s, group, compound) {
     const rC = GM * s.driverC / 2, rD = GM * s.drivenD / 2;
     D = B; D.geometry = gearMesh(s.drivenD, GM, COLORS.gearB).geometry; D.position.set(pinX, pinY, -0.4);
     const bx = pinX - (rC + rD), by = pinY;
-    C = mk(s.driverC, COLORS.gear, bx, by, -0.52);
+    C = mk(s.driverC, COLORS.gear, bx, by, -0.3);
     const Bc = mk(s.drivenB, COLORS.gearB, bx, by, -0.4);
     A.position.set(bx, by + rA + GM * s.drivenB / 2, -0.4);
     gears.length = 0; gears.push(A, Bc, C, D);
     const shaft = cyl(0.015, 0.015, 0.2, 0x31423f); shaft.rotation.x = Math.PI / 2; shaft.position.set(bx, by, -0.46); group.add(shaft);
   }
   const motor = box(0.22, 0.22, 0.18, COLORS.effort); motor.position.set(A.position.x, A.position.y, -0.6); group.add(motor);
+  const gearHandle = (mesh, key, label) => draggable(mesh, radial(key, mesh.position.x, mesh.position.y, GM, label, 'z', mesh.position.z));
+  if (compound) { gearHandle(gears[0], 'driverA', 'Gear A'); gearHandle(gears[1], 'drivenB', 'Gear B'); gearHandle(gears[2], 'driverC', 'Gear C'); gearHandle(gears[3], 'drivenD', 'Gear D'); }
+  else { gearHandle(A, 'driverA', 'Driver Gear'); gearHandle(B, 'drivenB', 'Driven Gear'); }
   const ml = flatLabel(`Motor: ${cfg.motorTurns} turns`, 0.07, { bg: '#fff6dc', color: '#163b39', size: 44 }); ml.position.set(A.position.x, A.position.y + Math.max(rA, 0.12) + 0.1, -0.25); group.add(ml);
   return {
     update(node) {
@@ -281,6 +310,8 @@ function holesMech(node, cfg, s, group) {
   const hB = new THREE.Group(); hB.position.set(xt, yG, zB); hB.add(gB); group.add(hB);
   for (const [z, y0] of [[zA, HOLES.y1], [zB, g.y2]]) { const sh = cyl(0.02, 0.02, yG - Y(y0), 0x31423f); sh.position.set(xt, (yG + Y(y0)) / 2, z); group.add(sh); }
   const motor = box(0.22, 0.2, 0.22, COLORS.effort); motor.position.set(xt, yG + 0.16, zA); group.add(motor);
+  draggable(gA, radial('driverA', xt, yG, HOLES.module, 'Top Gear', 'y', zA));
+  draggable(gB, radial('drivenB', xt, yG, HOLES.module, 'Bottom Gear', 'y', zB));
   const ml = flatLabel(`Motor: ${cfg.motorTurns} turns`, 0.08, { bg: '#fff6dc', color: '#163b39', size: 44 }); ml.position.set(xt + 0.45, yG + 0.3, 0.2); group.add(ml);
   const tubeTop = flatLabel('Tube', 0.07, { bg: '#ffffff', size: 40 }); tubeTop.position.set(xt + 0.3, Y(2.55), 0.15); group.add(tubeTop);
   // hole markers so students can watch each hole travel
@@ -326,6 +357,8 @@ function wheelMech(node, cfg, s, group) {
   const gB = gearMesh(s.drivenB, GM * 1.6, COLORS.gearB); gB.position.set(cxw, cyw, -0.4); group.add(gB);
   const ax = cxw - (rA + rB) * Math.cos(0.5), ay = cyw + (rA + rB) * Math.sin(0.5);
   const gA = gearMesh(s.driverA, GM * 1.6, COLORS.gear); gA.position.set(ax, ay, -0.4); group.add(gA);
+  draggable(gA, radial('driverA', ax, ay, GM * 1.6, 'Crank Gear', 'z', -0.4));
+  draggable(gB, radial('drivenB', cxw, cyw, GM * 1.6, 'Wheel Gear', 'z', -0.4));
   const crank = new THREE.Group(); crank.position.set(ax, ay, -0.3); group.add(crank);
   const arm = box(Math.max(0.2, rA + 0.08), 0.05, 0.04, COLORS.effort); arm.position.x = Math.max(0.2, rA + 0.08) / 2; crank.add(arm);
   const knob = cyl(0.035, 0.035, 0.14, COLORS.red); knob.rotation.x = Math.PI / 2; knob.position.set(Math.max(0.2, rA + 0.08), 0, 0.08); crank.add(knob);

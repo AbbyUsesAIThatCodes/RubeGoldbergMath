@@ -42,15 +42,15 @@ export function layoutLevel(level, configs, cargoId) {
 }
 
 export class Contraption {
-  constructor({ level, cargoId, configs, settings, mode = 'run', testIndex = 0 }) {
+  constructor({ level, cargoId, configs, settings, mode = 'run', testIndex = 0, nodeOptions = null, layout = null }) {
     this.level = level; this.cargoId = cargoId; this.cargo = CARGO[cargoId];
     this.configs = configs; this.settings = settings; this.mode = mode; this.testIndex = testIndex;
-    this.layout = layoutLevel(level, configs, cargoId);
+    this.layout = layout ?? layoutLevel(level, configs, cargoId);
     this.world = new PhysicsWorld();
     this.statics = [];
     this.nodes = level.nodes.map((type, i) => {
       const p = this.layout.nodes[i];
-      const n = MACHINES[type].build(configs[i], settings[i], this.cargo, p.ox, p.oy);
+      const n = MACHINES[type].build(configs[i], settings[i], this.cargo, p.ox, p.oy, nodeOptions?.[i] ?? {});
       n.type = type; n.index = i; n.place = p;
       this.world.add(...n.colliders);
       return n;
@@ -59,6 +59,9 @@ export class Contraption {
     const mass = this.cargo.weight / GRAVITY;
     const spawn = mode === 'test' ? this.nodes[testIndex].spawn : { x: this.layout.start.x + 0.25, y: this.layout.start.y + R + 0.01 };
     this.world.cargo = createCargoBody({ x: spawn.x, y: spawn.y, r: R, mass });
+    // A free-motion preview may start with the carrier already raised: seat the passenger on it.
+    const held = mode === 'test' ? this.nodes[testIndex] : null;
+    if (held?.hold && held.visual?.carrierY != null) this.world.cargo.y = held.visual.carrierY + R + 0.002;
     this.status = 'ready';
     this.result = null;
     this.events = [];
@@ -168,6 +171,17 @@ export class Contraption {
     } else if (this.status === 'failing' || this.status === 'succeeding') {
       this.after += dt;
       if (this.after > (this.status === 'failing' ? 2.2 : 0.8)) { this.status = 'done'; this.events.push({ type: 'done', result: this.result }); }
+    }
+  }
+
+  // Free-motion preview (Learn and Free Play): the selected gravity machine moves by its
+  // own physics with the passenger already loaded. No hand-offs, no pass or fail.
+  previewStep(dt) {
+    this.acc += Math.min(dt, 0.1);
+    while (this.acc >= SUBSTEP) {
+      this.acc -= SUBSTEP;
+      for (const n of this.nodes) n.update(SUBSTEP, this.world.cargo);
+      this.world.step(SUBSTEP);
     }
   }
 

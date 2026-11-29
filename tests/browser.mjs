@@ -88,6 +88,57 @@ await check('the panel has three sections and typed values snap to real choices'
   await page.locator('#panel details[data-fold="math"] > summary').click();
 });
 
+// Screen position of a point in the 3D world.
+const worldToScreen = (x, y, z) => page.evaluate(([x, y, z]) => { const v = window.__view, r = v.renderer.domElement.getBoundingClientRect(), s = v.screenPoint(x, y, z); return { x: r.left + s.x, y: r.top + s.y }; }, [x, y, z]);
+
+await check('dragging the fulcrum in 3D moves it smoothly, the beam swings freely, and it settles on a real hole', async () => {
+  await page.evaluate(() => { const A = window.__app; A.setMode('learn'); A.selectNode(0); });
+  await page.waitForTimeout(1500); // let the camera finish gliding to the machine
+  const info = await page.evaluate(() => { const A = window.__app, n = A.state.sim.nodes[0], g = n.geometry; return { preview: A.state.sim.preview, px: g.ox + n.mech.pivotX, py: g.oy + n.mech.pivotY, start: A.state.settings[0].fulcrum, target: A.state.configs[0].targetCm, answer: A.state.configs[0].answer.fulcrum }; });
+  assert.equal(info.preview, 0, 'Learn mode previews the seesaw with free motion');
+  // drag from the fulcrum toward the answer hole, stopping between holes
+  const towardCm = info.answer - info.start + (info.answer > info.start ? 10 : -10);
+  const a = await worldToScreen(info.px, info.py - 0.15, -0.44), b = await worldToScreen(info.px + towardCm / 100, info.py - 0.15, -0.44);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  const seen = new Set();
+  for (let k = 1; k <= 20; k++) {
+    await page.mouse.move(a.x + (b.x - a.x) * k / 20, a.y + (b.y - a.y) * k / 20);
+    await page.waitForTimeout(25);
+    seen.add(await page.evaluate(() => Math.round(window.__app.state.sim.nodes[0].mech.Le * 100)));
+  }
+  assert.ok([...seen].some((x) => x % 25 !== 0), `passes through in-between positions: ${[...seen].join(', ')}`);
+  assert.match(await page.locator('#part-tip').innerText(), /Effort Arm: \d+ cm/);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  const after = await page.evaluate(() => window.__app.state.settings[0].fulcrum);
+  assert.equal(after % 25, 0, 'lets go on a real hole');
+  assert.equal(after, info.answer, `snapped to ${after}`);
+  assert.equal(await page.locator('#t-fulcrum').inputValue(), String(after), 'the panel box follows');
+  const last = await page.evaluate(() => window.__app.session.data.events.filter((e) => e.type === 'set').at(-1));
+  assert.equal(last.via, 'drag');
+  // the right fulcrum lets the effort lift the loaded carrier to the doorway by itself
+  await page.waitForFunction((t) => Math.abs(window.__app.state.sim.nodes[0].lift * 100 - t) < 1, info.target, { timeout: 8000 });
+  await page.screenshot({ path: path.join(out, 'drag-fulcrum-learn.png') });
+});
+
+await check('Challenge keeps the machine latched while dragging', async () => {
+  await page.evaluate(() => { const A = window.__app; A.setMode('challenge', 'level1'); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); A.selectNode(0); });
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => window.__app.state.sim.preview ?? null), null, 'no free motion in Challenge');
+  const info = await page.evaluate(() => { const A = window.__app, n = A.state.sim.nodes[0], g = n.geometry; return { px: g.ox + n.mech.pivotX, py: g.oy + n.mech.pivotY }; });
+  const a = await worldToScreen(info.px, info.py - 0.15, -0.44), b = await worldToScreen(info.px + 0.5, info.py - 0.15, -0.44);
+  await page.mouse.move(a.x, a.y); await page.mouse.down();
+  for (let k = 1; k <= 10; k++) { await page.mouse.move(a.x + (b.x - a.x) * k / 10, a.y + (b.y - a.y) * k / 10); await page.waitForTimeout(20); }
+  await page.mouse.up(); await page.waitForTimeout(500);
+  const st = await page.evaluate(() => { const n = window.__app.state.sim.nodes[0]; return { lift: n.lift, theta: n.visual.theta ?? 0 }; });
+  assert.equal(st.lift, 0); assert.equal(st.theta, 0);
+  assert.notEqual(await page.evaluate(() => window.__app.state.settings[0].fulcrum), undefined);
+  // back to the tutorial's first machine for the checks that follow
+  await page.evaluate(() => { const A = window.__app; A.setMode('learn'); A.selectNode(0); });
+  await page.waitForTimeout(300);
+});
+
 await check('the example diagram can be dragged and does not change the real machine', async () => {
   const realBefore = await page.evaluate(() => JSON.stringify(window.__app.state.settings[0]));
   const bbox = (h) => page.evaluate((id) => { const e = document.querySelector(`.ex-picture [data-handle="${id}"]`); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }, h);
@@ -171,6 +222,31 @@ await check('hand-off parts are striped and explain themselves', async () => {
   await page.evaluate(() => { window.__app.setMode('learn'); document.querySelector('#part-tip').hidden = true; });
   await page.click('#change-level'); // Restart Tutorial
   assert.match(await page.locator('#coach').innerText(), /hand-off parts/i);
+});
+
+await check('every machine has parts you can grab and drag in 3D', async () => {
+  const want = { seesaw: ['fulcrum'], wheelbarrow: ['loadArm'], flipper: ['effortArm'], tackle: ['strands'], elevator: ['bags'], hoist: ['strands', 'rope'], rack: ['driverA', 'drivenB'], rack2: ['driverA', 'drivenB', 'driverC', 'drivenD'], holes: ['driverA', 'drivenB'], wheel: ['driverA', 'drivenB'] };
+  for (const [t, keys] of Object.entries(want)) {
+    await page.evaluate((type) => { const A = window.__app; A.state.mode = 'free'; A.loadLevel(`free-${type}`); A.selectNode(0); }, t);
+    await page.waitForTimeout(1300);
+    const found = await page.evaluate(() => {
+      const v = window.__view, V = v.camera.position.constructor, out = {};
+      v.machineGroup.traverse((o) => {
+        if (!o.userData.drag) return;
+        const spec = o.userData.drag, p = new V(); o.getWorldPosition(p);
+        o.geometry?.computeBoundingSphere?.();
+        const r = o.geometry?.boundingSphere?.radius ?? 0, pts = [[p.x, p.y, p.z]];
+        for (let a = 0; a < 8; a++) { const ang = a / 8 * Math.PI * 2; pts.push(spec.plane === 'y' ? [p.x + 0.85 * r * Math.cos(ang), p.y, p.z + 0.85 * r * Math.sin(ang)] : [p.x + 0.85 * r * Math.cos(ang), p.y + 0.85 * r * Math.sin(ang), p.z]); }
+        for (const [X, Y, Z] of pts) {
+          const rc = v.renderer.domElement.getBoundingClientRect(), sp = v.screenPoint(X, Y, Z), x = rc.left + sp.x, y = rc.top + sp.y;
+          if (document.elementFromPoint(x, y)?.tagName === 'CANVAS' && v.dragSpecAt({ clientX: x, clientY: y })?.spec.key === spec.key) out[spec.key] = true;
+        }
+      });
+      return out;
+    });
+    for (const k of keys) assert.ok(found[k], `${t}: ${k} can be grabbed`);
+  }
+  await page.evaluate(() => { const A = window.__app; A.setMode('learn'); });
 });
 
 await check('vocabulary cards and the searchable reference work', async () => {

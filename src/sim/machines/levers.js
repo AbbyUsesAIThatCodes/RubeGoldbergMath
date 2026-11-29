@@ -44,11 +44,12 @@ export const seesaw = {
       ],
     };
   },
-  build(cfg, s, cargo, ox, oy) {
+  build(cfg, s, cargo, ox, oy, opts = {}) {
     const Le = s.fulcrum / 100, Ll = (cfg.beamCm - s.fulcrum) / 100, de = cfg.effortDrop / 100;
     const mE = cfg.effortWeight / GRAV, mW = cargo.weight / GRAV;
     const thetaMax = Math.asin(Math.min(0.999, de / Le));
     let th = 0, w = 0, t = 0;
+    if (opts.init?.theta != null) { th = Math.min(thetaMax, Math.max(0, opts.init.theta)); w = th > 0 && th < thetaMax ? opts.init.w ?? 0 : 0; }
     const drive = {
       step(dt, loaded) {
         t += dt;
@@ -66,9 +67,11 @@ export const seesaw = {
         if (th < 0) { th = 0; w = 0; }
         return { lift: Ll * Math.sin(th) };
       },
-      visual: () => ({ theta: th, strain: th === 0 ? Math.sin(t * 40) * 0.004 : 0 }),
+      visual: () => ({ theta: th, strain: th === 0 && !opts.hold ? Math.sin(t * 40) * 0.004 : 0 }),
+      state: () => ({ theta: th, w }),
+      initialLift: () => Ll * Math.sin(th),
     };
-    const node = createLiftNode({ ox, oy, cx: seesaw.carrierX, targetCm: cfg.targetCm, drive });
+    const node = createLiftNode({ ox, oy, cx: seesaw.carrierX, targetCm: cfg.targetCm, drive, hold: opts.hold, startRunning: opts.hold });
     node.mech = { Le, Ll, pivotX: seesaw.carrierX - Ll, pivotY: LIFT.floor0 + 0.55, effortDrop: de };
     return node;
   },

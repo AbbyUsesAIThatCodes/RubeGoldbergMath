@@ -1,6 +1,6 @@
 // The Great Contraption: main controller.
 import { SceneView } from './render/scene.js';
-import { Contraption } from './sim/contraption.js';
+import { Contraption, layoutLevel } from './sim/contraption.js';
 import { MACHINES, MACHINE_ORDER, FAMILY } from './sim/machines/index.js';
 import { LEVELS, CHALLENGE_ORDER, levelById, generateConfigs, defaultSettings } from './sim/levels.js';
 import { CARGO, LIFT_WINDOW_CM, fractionText, fmt } from './sim/common.js';
@@ -39,6 +39,7 @@ try {
   view = new SceneView($('#scene'), { onPick: (i) => selectNode(i), reducedMotion: () => prefs.reduced });
   $('#scene .loading')?.remove();
   window.__view = view;
+  view.onDragPart = (...a) => onDragPart(...a);
   view.onHoverPart = (text, x, y) => {
     const tip = $('#part-tip');
     if (!text) { tip.hidden = true; return; }
@@ -68,6 +69,7 @@ function loadLevel(levelId, { cargoId = state.cargoId, keepCamera = false } = {}
   state.examples = {};
   state.selected = null; state.running = null;
   prefs.levelId = levelId; prefs.cargoId = cargoId; prefs.mode = state.mode; savePrefs();
+  state.layout = layoutLevel(state.level, state.configs, cargoId);
   state.sim = makeSim('run');
   if (view) view.setContraption(state.sim, cargoId);
   session.log('level-start', { level: levelId, cargo: cargoId, variant: variantKey(), targets: state.configs.map((c) => c.targetCm ?? c.exitTurns ?? c.topTurns ?? null) });
@@ -76,14 +78,88 @@ function loadLevel(levelId, { cargoId = state.cargoId, keepCamera = false } = {}
   setStatus(state.mode === 'challenge' ? 'Open each machine, do the math, and test it.' : 'Click a machine to open it.');
 }
 
-function makeSim(mode, testIndex = 0) {
-  return new Contraption({ level: state.level, cargoId: state.cargoId, configs: state.configs, settings: state.settings, mode, testIndex });
+function makeSim(mode, testIndex = 0, settings = state.settings, nodeOptions = null) {
+  return new Contraption({ level: state.level, cargoId: state.cargoId, configs: state.configs, settings, mode, testIndex, nodeOptions, layout: state.layout });
 }
 
-function rebuild(changedIndex = null) {
-  state.sim = makeSim('run');
+// ---------------------------------------------------------------- free motion (Learn and Free Play)
+// Gravity machines (a hanging weight or a falling counterweight) move by their own physics
+// while the student edits them, with the passenger already in the carrier. In Challenge the
+// latch stays on until a test or run. Motor-driven machines never move until switched on.
+const GRAVITY_MACHINES = new Set(['seesaw', 'tackle', 'elevator']);
+function freeMotionNode() {
+  const i = state.selected;
+  if (i == null || state.running || state.mode === 'challenge' || !state.level) return null;
+  return GRAVITY_MACHINES.has(state.level.nodes[i]) ? i : null;
+}
+function makePreview(i, settings = state.settings) {
+  const prev = state.sim?.preview === i ? state.sim.nodes[i].drive?.state?.() : null;
+  const sim = makeSim('test', i, settings, { [i]: { hold: true, init: prev } });
+  sim.preview = i;
+  return sim;
+}
+
+function rebuild(changedIndex = null, settings = state.settings) {
+  const free = freeMotionNode();
+  state.sim = free != null ? makePreview(free, settings) : makeSim('run', 0, settings);
   state.running = null;
   view?.updateContraption(state.sim, changedIndex);
+}
+
+// ---------------------------------------------------------------- dragging parts in 3D
+// The part follows the pointer smoothly through in-between values, then glides to the
+// nearest real choice when released.
+let drag = null;
+function variableFor(i, key) { return MACHINES[state.level.nodes[i]].variables(state.configs[i]).find((v) => v.key === key); }
+const INTEGER_KEYS = new Set(['strands', 'bags', 'driverA', 'drivenB', 'driverC', 'drivenD']);
+function previewSetting(i, key, value) {
+  const settings = state.settings.map((s, k) => (k === i ? { ...s, [key]: value } : s));
+  rebuild(i, settings);
+  // keep the panel's box and slider in step with the drag
+  if (state.selected === i) {
+    const box = $(`#t-${key}`), v = variableFor(i, key);
+    if (box) box.value = Math.round(value);
+    const range = $(`#v-${key}`); if (range && v) range.value = v.options.indexOf(nearestOption(v, value));
+  }
+}
+function onDragPart(phase, i, spec, point, start) {
+  if (phase === 'start') {
+    if (state.running || i == null) return false;
+    if (state.selected !== i) selectNode(i, { keepCamera: true });
+    const v = variableFor(i, spec.key);
+    if (!v) return false;
+    hideResult();
+    drag = { i, spec, v, start: state.settings[i][spec.key], value: state.settings[i][spec.key], pending: null };
+    return true;
+  }
+  if (!drag) return;
+  if (phase === 'move') {
+    const lo = Math.min(...drag.v.options), hi = Math.max(...drag.v.options);
+    let x = Math.min(hi, Math.max(lo, spec.value(point, start, drag.start)));
+    if (INTEGER_KEYS.has(spec.key)) x = Math.round(x);
+    drag.pending = x;
+    const tip = $('#part-tip');
+    const snapped = nearestOption(drag.v, x);
+    tip.textContent = `${drag.v.label}: ${Math.round(x)}${drag.v.unit ? ` ${drag.v.unit}` : ''}${snapped !== Math.round(x) ? ` (lets go at ${snapped})` : ''}`;
+    tip.hidden = false;
+    return;
+  }
+  // end: glide to the nearest real choice, then commit it
+  const d = drag; drag = null;
+  $('#part-tip').hidden = true;
+  const from = d.value, to = nearestOption(d.v, d.pending ?? d.value);
+  const t0 = performance.now(), dur = prefs.reduced ? 0 : 160;
+  const glide = (now) => {
+    const k = dur ? Math.min(1, (now - t0) / dur) : 1;
+    if (k < 1) { previewSetting(d.i, d.spec.key, from + (to - from) * (1 - (1 - k) ** 3)); requestAnimationFrame(glide); return; }
+    if (to !== state.settings[d.i][d.spec.key]) setVar(d.i, d.spec.key, to, 'drag');
+    else rebuild(d.i);
+  };
+  requestAnimationFrame(glide);
+}
+// Apply at most one drag update per animation frame (keeps slow laptops smooth).
+function applyDragFrame() {
+  if (drag && drag.pending != null && drag.pending !== drag.value) { drag.value = drag.pending; previewSetting(drag.i, drag.spec.key, drag.value); }
 }
 
 // ------------------------------------------------------------------ level bar and chips
@@ -279,16 +355,19 @@ function setVar(i, key, value, via = 'button', typed = null) {
   if (focusId) $(focusId)?.focus();
 }
 
-function selectNode(i) {
+function selectNode(i, { keepCamera = false } = {}) {
   if (i == null || i >= state.level.nodes.length) return;
+  const wasPreview = state.sim?.preview != null;
   state.selected = i;
+  // switch the free-motion preview on (or off) for the newly selected machine
+  if (!state.running && (wasPreview || freeMotionNode() != null)) rebuild();
   session.log('select', { level: state.levelId, node: i, machine: state.level.nodes[i] });
   coachEvent({ type: 'select', node: i });
   renderPanel(); renderChips(); updateTagClasses();
-  if (!state.running) view?.focusNode(i);
+  if (!state.running && !keepCamera) view?.focusNode(i);
   $('#coach').hidden = true;
 }
-function closePanel() { state.selected = null; $('#panel').hidden = true; diagram = null; renderChips(); updateTagClasses(); renderCoach(); }
+function closePanel() { state.selected = null; $('#panel').hidden = true; diagram = null; if (state.sim?.preview != null && !state.running) rebuild(); renderChips(); updateTagClasses(); renderCoach(); }
 
 // ------------------------------------------------------------------ running
 function testPart(i) {
@@ -557,6 +636,8 @@ function updateInsets() {
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  applyDragFrame();
+  if (!state.running && state.sim?.preview != null) state.sim.previewStep(dt);
   if (state.running && state.sim) {
     state.sim.advance(dt * state.speed);
     handleSimEvents();
