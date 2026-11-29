@@ -165,6 +165,7 @@ dialog input:not([type=checkbox]){display:block;width:100%;margin-top:4px;paddin
 pre{white-space:pre-wrap;font-family:inherit;background:#f3f0e2;border-radius:10px;padding:10px;font-size:13px}
 #toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#163b39;color:#fffceb;padding:9px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
 #toast.show{opacity:1}
+#part-tip{position:fixed;z-index:40;max-width:290px;background:#22252a;color:#fff;border-left:6px solid #f5c518;border-radius:10px;padding:7px 10px;font-size:14px;line-height:1.35;pointer-events:none;box-shadow:0 6px 18px #0004}
 
 /* smaller screens: Chromebooks at 1366×768 and below */
 @media (max-width:1180px){

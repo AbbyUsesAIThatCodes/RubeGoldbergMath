@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build-id" content="0.1.0_Unassigned_release_build-002_20261129T184853Z_g6716fef45b15_web">
+<meta name="build-id" content="0.1.0_Unassigned_release_build-003_20261129T185327Z_ge04090978906_web">
 <meta name="theme-color" content="#163b39">
 <title>The Great Contraption</title>
 <meta name="description" content="Build a chain-reaction machine from levers, pulleys, and gears. Use mechanical advantage and gear ratios to carry a ping-pong ball, a chicken, or a llama to the goal.">
@@ -93,6 +93,7 @@
     <li><b>Test This Part</b> runs only that machine. When it works, its tag turns green.</li>
     <li><b>Run The Whole Machine</b> sends the passenger through every machine. If one part is wrong, the passenger falls, gets stuck, or goes flying, and the game tells you why.</li>
   </ol>
+  <p><b>Striped parts</b> (yellow and black) are <b>hand-off parts</b>. Gates hold your passenger, kickers push it to the next machine, and doors open when a machine stops. They are not part of the math. Point at one to see what it does.</p>
   <p><b>Look around:</b> drag to orbit, right-drag to slide, scroll or pinch to zoom. Home View shows everything. Follow keeps the camera on the passenger.</p>
   <p><b>Modes:</b> <b>Learn</b> is a guided tutorial. <b>Challenge</b> has three levels; the math answers stay hidden until you test a part or press Show My Math. <b>Free Play</b> lets you try any machine.</p>
   <p><b>Your log:</b> the game records what you try. Press <b>Download My Log</b> and turn in the file on Google Classroom. Your numbers are different from your classmates' numbers, so do your own math!</p>
@@ -125,6 +126,7 @@
 </dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="part-tip" role="tooltip" hidden></div>
 <noscript>The Great Contraption needs JavaScript turned on.</noscript>
 <script type="module" src="./app.js"></script>
 </body>
