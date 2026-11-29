@@ -33,9 +33,9 @@ For each machine students can open it, change its settings, read its live mechan
 
 ## Student Logs
 
-Every action is recorded (opening machines, every setting change, every test and run with its result, hints, reference use, time away from the tab). Students press **Download My Log** to save a `.gclog` file and turn it in.
+Every action is recorded (opening machines, every setting change, every test and run with its result, hints, reference use, time away from the tab). Students press **Download My Log** to save a `.gclog` file and turn it in on Google Classroom.
 
-* Each browser session gets a random ID like `GC-F7A2-5ANC-2JZX`. It is saved in that browser and stays the same across reloads.
+* **No personal information is collected.** There are no name fields. Each browser gets a random game code like `GC-F7A2-5ANC-2JZX`, saved in that browser and kept across reloads. Students turn logs in through Google Classroom, which records who submitted each file.
 * **Each student's puzzle numbers come from their own ID,** so one student's settings do not work in another student's game.
 * The file is compressed, scrambled, signed, and hash-chained. It is not readable in a text editor, and edits are detected.
 * Teachers open logs with **`teacher/LogReader.html`** (double-click it; it works offline). It flags edited files, duplicated session IDs, and identical activity, shows a timeline for each student, and exports a CSV. See the [Teacher Guide](docs/TEACHER-GUIDE.md).

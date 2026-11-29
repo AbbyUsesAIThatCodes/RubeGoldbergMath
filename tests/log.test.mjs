@@ -23,18 +23,15 @@ test('session IDs are well formed and unique', () => {
 test('a session persists its ID and keeps a hash chain', () => {
   const store = new MemoryStorage();
   const a = new Session(store);
-  a.setName('Jordan P.', '3');
   a.log('set', { level: 'level1', node: 0, key: 'fulcrum', from: 100, to: 125 });
   const b = new Session(store);
   assert.equal(b.id, a.id, 'reloading keeps the same ID');
-  assert.equal(b.name, 'Jordan P.');
   assert.ok(verifyChain(b.id, b.data.events).ok);
   assert.notEqual(new Session(new MemoryStorage()).id, a.id);
 });
 
 async function sampleFile() {
   const s = new Session(new MemoryStorage());
-  s.setName('Avery Q.', '2');
   for (let i = 0; i < 200; i++) s.log('set', { level: 'level2', node: i % 6, key: 'strands', from: i, to: i + 1 });
   s.log('test-part', { level: 'level2', node: 1, machine: 'holes', result: 'success' });
   s.log('run', { level: 'level2', result: 'fail', failedAt: 3, reason: 'too low' });
@@ -44,13 +41,13 @@ async function sampleFile() {
 
 test('a saved log is not human readable but opens and verifies', async () => {
   const { s, text, filename } = await sampleFile();
-  assert.ok(filename.includes(s.id) && filename.endsWith('.gclog'));
+  assert.equal(filename, `GreatContraption_${s.id}.gclog`);
   assert.ok(!text.includes('"events"') && !text.includes('strands') && !text.includes('level2'), 'payload is not plain text');
   const r = await openLog(text);
   assert.equal(r.ok, true, r.error);
   assert.equal(r.chainOk, true);
   assert.equal(r.record.id, s.id);
-  assert.equal(r.record.name, 'Avery Q.');
+  assert.equal('name' in r.record, false); assert.equal('period' in r.record, false);
   assert.ok(r.record.events.length > 200);
   const sum = summarize(r.record);
   assert.equal(sum.levels.level2.tests, 1);
@@ -70,9 +67,6 @@ test('any edit to the sealed log is detected', async () => {
   // changing the session ID in the header (to pass off a copy) breaks it too
   const swapped = text.replace(/Session: GC-(\w{4})/, (m, g) => `Session: GC-${g === 'AAAA' ? 'BBBB' : 'AAAA'}`);
   assert.equal((await openLog(swapped)).ok, false);
-  // changing the visible name is reported
-  const renamed = await openLog(text.replace('Student: Avery Q.', 'Student: Someone Else'));
-  assert.equal(renamed.ok, true); assert.equal(renamed.nameMatches, false);
 });
 
 test('a re-signed log with deleted events still fails the chain check', async () => {
@@ -81,4 +75,29 @@ test('a re-signed log with deleted events still fails the chain check', async ()
   const r = await openLog(await sealLog(record));
   assert.equal(r.ok, true);
   assert.equal(r.chainOk, false);
+});
+
+test('no student name or class period can reach a saved log', async () => {
+  const store = new MemoryStorage();
+  const s = new Session(store);
+  assert.equal(typeof s.setName, 'undefined');
+  const { text } = await s.exportFile({ fullId: 't' });
+  assert.doesNotMatch(text, /Student:/);
+  const r = await openLog(text);
+  assert.deepEqual(Object.keys(r.record).filter((k) => /name|period/i.test(k)), []);
+});
+
+test('a name saved by the earlier version is scrubbed and the chain still verifies', async () => {
+  const store = new MemoryStorage();
+  const s = new Session(store);
+  s.data.name = 'Old Name'; s.data.period = '3';
+  s.log('student-name', { name: 'Old Name', period: '3' });
+  s.log('set', { level: 'level1', node: 0, key: 'fulcrum', from: 100, to: 125 });
+  s.save();
+  const again = new Session(store);
+  const { text } = await again.exportFile({ fullId: 't' });
+  assert.doesNotMatch(JSON.stringify(again.data), /Old Name/);
+  const r = await openLog(text);
+  assert.equal(r.ok, true); assert.equal(r.chainOk, true);
+  assert.doesNotMatch(JSON.stringify(r.record), /Old Name/);
 });

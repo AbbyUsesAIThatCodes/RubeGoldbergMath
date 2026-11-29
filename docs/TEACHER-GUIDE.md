@@ -2,11 +2,11 @@
 
 ## Classroom Flow
 
-1. Students open the game, type their name (first name and last initial works well) and class period.
+1. Students open the game and read a short welcome message. **The game never asks for a name or any other personal information.** Each browser gets a random game code instead.
 2. **Learn** first. The tutorial waits for each action: open the lever, move the fulcrum, test it, then the pulley, then the rack and pinion, then a full run.
 3. **Challenge Level 1, 2, 3.** The math box shows each formula with the student's own numbers plugged in, but the answer is a "?" until they test that part or press **Show My Math (Hint)**. Hints are logged.
 4. Students switch passengers to get new numbers: the llama (96 N) needs far more effort force than the ping-pong ball (12 N).
-5. At the end of class: **Download My Log**, then turn in the `.gclog` file.
+5. At the end of class: **Download My Log**, then turn in the `.gclog` file on Google Classroom. Classroom records who turned in each file, and the file itself contains no name.
 
 **Speed:** ½×, 1×, 2×, and 4× buttons. Level 3 takes about two minutes at 1×.
 **Accessibility:** everything works with a keyboard; vocabulary terms open definition cards with mouse, keyboard focus, or touch; Reduced Motion turns off camera swoops and effects; Mute turns off sounds.
@@ -41,8 +41,8 @@ Open `teacher/LogReader.html` from the repository (or a copy on your computer) i
 | Status | Meaning |
 | --- | --- |
 | **Verified** | Unchanged since the game saved it, with a complete event chain |
-| **Check** | Edited, events removed, a session ID shared with another file, or identical activity to another file |
-| **Note** | The visible name line was changed, or a very long log was trimmed |
+| **Check** | Edited, events removed, a game code shared with another file, or identical activity to another file |
+| **Note** | A very long log was trimmed |
 | **Not Valid** | Not a log file, or its signature does not match |
 
 Columns show active minutes (gaps over 5 minutes are not counted), and for each level which passengers were completed plus tests, runs, and hints. **Timeline** shows every recorded action in plain English. **Download Summary (CSV)** makes a gradebook-friendly sheet.

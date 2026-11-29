@@ -50,15 +50,14 @@ await check('page loads with a build ID and no errors', async () => {
   assert.equal(await page.locator('h1').innerText(), 'The Great Contraption');
 });
 
-await check('first visit asks for a name and shows a unique session ID', async () => {
+await check('first visit explains the game, asks for no personal information, and shows a game code', async () => {
   await page.locator('#start-dialog').waitFor({ state: 'visible' });
-  const sid = await page.locator('#start-session').innerText();
-  assert.match(sid, /^GC-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-  await page.fill('#name-input', 'Browser Tester');
-  await page.fill('#period-input', '7');
+  assert.equal(await page.locator('#start-dialog input').count(), 0, 'no text fields in the welcome popup');
+  assert.match(await page.locator('#start-dialog').innerText(), /Google Classroom/);
   await page.click('#start-go');
   await page.locator('#start-dialog').waitFor({ state: 'hidden' });
-  assert.match(await page.locator('#edit-name').innerText(), /Browser Tester/);
+  assert.match(await page.locator('#session-id').innerText(), /^GC-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  assert.equal(await page.locator('input:not([type=checkbox]):not([type=range]):not([type=search])').count(), 0, 'no free-text inputs anywhere');
   await page.screenshot({ path: path.join(out, 'learn-1366x768.png') });
 });
 
@@ -134,7 +133,7 @@ await check('vocabulary cards and the searchable reference work', async () => {
 
 await check('Download My Log saves a sealed file the teacher can verify', async () => {
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#download-log')]);
-  assert.match(dl.suggestedFilename(), /^GreatContraption_Browser-Tester_GC-.*\.gclog$/);
+  assert.match(dl.suggestedFilename(), /^GreatContraption_GC-[A-Z2-9-]+\.gclog$/);
   const file = path.join(out, dl.suggestedFilename());
   await dl.saveAs(file);
   const text = await readFile(file, 'utf8');
@@ -142,8 +141,8 @@ await check('Download My Log saves a sealed file the teacher can verify', async 
   const r = await openLog(text);
   assert.equal(r.ok, true, r.error); assert.equal(r.chainOk, true);
   const types = new Set(r.record.events.map((e) => e.type));
-  for (const t of ['session-start', 'student-name', 'select', 'set', 'test-part', 'run', 'level-complete', 'hint']) assert.ok(types.has(t), `log has ${t}`);
-  assert.equal(r.record.name, 'Browser Tester');
+  for (const t of ['session-start', 'intro-closed', 'select', 'set', 'test-part', 'run', 'level-complete', 'hint']) assert.ok(types.has(t), `log has ${t}`);
+  assert.equal('name' in r.record, false);
 });
 
 await check('the session ID survives a reload', async () => {

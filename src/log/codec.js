@@ -65,9 +65,8 @@ export async function sealLog(record) {
   return [
     'THE GREAT CONTRAPTION · STUDENT LOG',
     `Session: ${record.id}`,
-    `Student: ${record.name || '(no name entered)'}`,
     `Saved: ${when}`,
-    'Hand this file in to your teacher. Do not edit it: the Log Reader checks every character.',
+    'Turn this file in on Google Classroom. Do not edit it: the Log Reader checks every character.',
     '',
     BEGIN,
     ...lines,
@@ -79,7 +78,7 @@ export async function sealLog(record) {
 
 export async function openLog(text) {
   const t = text.replace(/\r/g, '');
-  const header = Object.fromEntries([...t.matchAll(/^(Session|Student|Saved): (.*)$/gm)].map((m) => [m[1].toLowerCase(), m[2].trim()]));
+  const header = Object.fromEntries([...t.matchAll(/^(Session|Saved): (.*)$/gm)].map((m) => [m[1].toLowerCase(), m[2].trim()]));
   const a = t.indexOf(BEGIN), b = t.indexOf(END);
   if (a < 0 || b < 0) return { ok: false, error: 'This is not a Great Contraption log file.' };
   const lines = t.slice(a + BEGIN.length, b).split('\n').map((l) => l.trim()).filter(Boolean);
@@ -95,6 +94,5 @@ export async function openLog(text) {
   } catch (e) { return { ok: false, tampered: true, error: 'The log could not be unpacked.', header }; }
   if (record.id !== id) return { ok: false, tampered: true, error: 'The session ID inside does not match the header.', header };
   const chain = verifyChain(id, record.events ?? []);
-  const nameMatches = !header.student || header.student === (record.name || '(no name entered)');
-  return { ok: true, record, chainOk: chain.ok, chainBreak: chain.at, nameMatches, header };
+  return { ok: true, record, chainOk: chain.ok, chainBreak: chain.at, header };
 }

@@ -34,11 +34,11 @@ dialog{border-radius:18px;border:1px solid #98aa8d;max-width:900px;width:calc(10
 <body>
 <main>
   <h1>Teacher Log Reader</h1>
-  <p class="lede">Open the <b>.gclog</b> files your students downloaded from The Great Contraption. Nothing leaves this computer: the files are checked right here in your browser.</p>
+  <p class="lede">Open the <b>.gclog</b> files your students turned in from The Great Contraption. Logs contain no names: match each file to its student through Google Classroom (it shows who submitted each file). Nothing leaves this computer: the files are checked right here in your browser.</p>
   <div id="drop">Drag log files here, or <label class="btn" for="files">Choose Log Files</label><input type="file" id="files" accept=".gclog,.txt" multiple></div>
   <div class="actions"><button id="csv" disabled>Download Summary (CSV)</button><button id="clear">Clear</button></div>
   <div id="table"></div>
-  <p class="fine"><b>Verified</b> means the file has not been edited since the game saved it and its event chain is complete. <b>Same session ID</b> means two files came from the same browser session, so one may be a copy. Each student's puzzle numbers come from their own session ID, so copied answers will not work for another student. The seal stops casual editing; a determined person who studies the game's source code could still forge a file.</p>
+  <p class="fine"><b>Verified</b> means the file has not been edited since the game saved it and its event chain is complete. <b>Same game code</b> means two files came from the same browser session, so one may be a copy. Each student's puzzle numbers come from their own game code, so copied answers will not work for another student. The seal stops casual editing; a determined person who studies the game's source code could still forge a file.</p>
 </main>
 <dialog id="timeline"><h2 id="timeline-title"></h2><div id="timeline-body"></div><button id="close-timeline">Close</button></dialog>
 <script>/*READER_BUNDLE*/</script>
