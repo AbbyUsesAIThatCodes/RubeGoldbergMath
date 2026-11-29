@@ -8,6 +8,8 @@
 4. Students switch passengers to get new numbers: the llama (96 N) needs far more effort force than the ping-pong ball (12 N).
 5. At the end of class: **Download My Log**, then turn in the `.gclog` file on Google Classroom. Classroom records who turned in each file, and the file itself contains no name.
 
+**Machine panels** have three sections: the machine itself (its givens, its settings, and Test This Part), an example of how it works, and The Math. The example and math sections fold closed, and the game remembers that choice. Every setting has − and + buttons, a slider, and a numbers-only box. Typed values snap to the nearest real choice with a short explanation (for example, "Effort Arm choices go from 75 to 225 cm in steps of 25, so 112 became 100 cm."), so puzzles stay fair. The log records whether each change came from a button, the slider, or typing, and what was typed.
+
 **Striped parts:** yellow-and-black parts are hand-off parts (gates, kickers, exit doors). They move the passenger from machine to machine and are not part of the math. Students can point at one to read what it does, and the status line narrates them during runs.
 
 **Speed:** ½×, 1×, 2×, and 4× buttons. Level 3 takes about two minutes at 1×.
