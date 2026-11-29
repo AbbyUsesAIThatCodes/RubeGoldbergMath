@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "status": "passed",
-  "buildId": "0.1.0_Unassigned_release_build-005_20261129T194325Z_g1c0c95d20427_web",
-  "runtimeRevision": "1c0c95d20427e0dd9d443822c6c7465a5f2af6fe",
-  "validatedAtUtc": "2026-11-29T19:43:31.578Z",
+  "buildId": "0.1.0_Unassigned_release_build-006_20261129T201251Z_g50982ccbbfa5_web",
+  "runtimeRevision": "50982ccbbfa50bdc62fbcb7d1972457913bdeb03",
+  "validatedAtUtc": "2026-11-29T20:13:16.317Z",
   "unitTests": "npm test passed",
   "browserChecks": [
     {
@@ -20,6 +20,14 @@
     },
     {
       "name": "the panel has three sections and typed values snap to real choices",
+      "ok": true
+    },
+    {
+      "name": "dragging the fulcrum in 3D moves it smoothly, the beam swings freely, and it settles on a real hole",
+      "ok": true
+    },
+    {
+      "name": "Challenge keeps the machine latched while dragging",
       "ok": true
     },
     {
@@ -48,6 +56,10 @@
     },
     {
       "name": "hand-off parts are striped and explain themselves",
+      "ok": true
+    },
+    {
+      "name": "every machine has parts you can grab and drag in 3D",
       "ok": true
     },
     {

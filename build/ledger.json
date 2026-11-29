@@ -150,6 +150,16 @@
       "fullId": "0.1.0_Unassigned_local-abigail_build-010_20261129T195402Z_gab9584e907e7_dirty-ce7540fc_web",
       "sourceRevision": "ab9584e907e731d4306928e5cb2f0aba87e85f8b",
       "completedAtUtc": "2026-11-29T19:54:02.098Z"
+    },
+    {
+      "key": "release/6",
+      "scope": "release",
+      "ordinal": 6,
+      "status": "success",
+      "reservedAtUtc": "2026-11-29T20:12:51.498Z",
+      "fullId": "0.1.0_Unassigned_release_build-006_20261129T201251Z_g50982ccbbfa5_web",
+      "sourceRevision": "50982ccbbfa50bdc62fbcb7d1972457913bdeb03",
+      "completedAtUtc": "2026-11-29T20:12:51.597Z"
     }
   ]
 }
