@@ -429,9 +429,7 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 function setStatus(msg) { $('#status').textContent = msg; }
 
 function renderWho() {
-  $('#edit-name').textContent = session.name ? `${session.name}${session.data.period ? ` (Period ${session.data.period})` : ''}` : 'Add Your Name';
   $('#session-id').textContent = session.id;
-  $('#start-session').textContent = session.id;
 }
 
 async function downloadLog() {
@@ -439,7 +437,7 @@ async function downloadLog() {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }));
   const a = document.createElement('a'); a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  toast(`Saved ${filename}. Turn this file in to your teacher.`);
+  toast(`Saved ${filename}. Turn it in on Google Classroom.`);
 }
 
 function wire() {
@@ -461,8 +459,7 @@ function wire() {
   $('#fullscreen').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); });
   $$('dialog .dialog-close').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('#download-log').addEventListener('click', downloadLog);
-  $('#edit-name').addEventListener('click', () => { $('#name-input').value = session.name; $('#period-input').value = session.data.period; $('#start-dialog').showModal(); });
-  $('#start-form').addEventListener('submit', () => { session.setName($('#name-input').value, $('#period-input').value); renderWho(); });
+  $('#start-form').addEventListener('submit', () => { prefs.introSeen = true; savePrefs(); session.log('intro-closed'); });
   $('#reduced').checked = !!prefs.reduced; document.body.classList.toggle('reduced', !!prefs.reduced);
   $('#reduced').addEventListener('change', (e) => { prefs.reduced = e.target.checked; savePrefs(); document.body.classList.toggle('reduced', prefs.reduced); });
   $('#mute').checked = !!prefs.muted; sound.muted = !!prefs.muted;
@@ -516,5 +513,5 @@ wire();
 renderWho();
 if (BUILD) console.info(`THE GREAT CONTRAPTION ${BUILD.fullId}`);
 setMode(state.mode, state.mode === 'learn' ? 'tutorial' : state.levelId);
-if (!session.name) $('#start-dialog').showModal();
+if (!prefs.introSeen) $('#start-dialog').showModal();
 requestAnimationFrame(frame);

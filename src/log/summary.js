@@ -24,7 +24,8 @@ export function describeEvent(e) {
   switch (e.type) {
     case 'session-start': return 'Started a new session';
     case 'session-resume': return 'Opened the game again';
-    case 'student-name': return `Name set to “${e.name}”${e.period ? `, period ${e.period}` : ''}`;
+    case 'student-name': return 'Name entry (older version; the name was removed)';
+    case 'intro-closed': return 'Read the welcome message';
     case 'mode': return `Switched to ${e.mode}`;
     case 'level-start': return `Opened ${e.level} with the ${e.cargo}`;
     case 'cargo': return `Chose the ${e.cargo}`;

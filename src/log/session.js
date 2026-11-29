@@ -10,10 +10,17 @@ export class Session {
     let data = null;
     try { data = JSON.parse(storage?.getItem(KEY) ?? 'null'); } catch { data = null; }
     if (!data || !data.id) {
-      data = { id: newSessionId(), name: '', period: '', createdAt: new Date().toISOString(), events: [], progress: {}, saved: {} };
+      data = { id: newSessionId(), createdAt: new Date().toISOString(), events: [], progress: {}, saved: {} };
       this.data = data;
       this.log('session-start', { build: build?.fullId ?? null, userAgent: globalThis.navigator?.userAgent ?? 'node' });
     } else {
+      // Older copies asked for a name; never keep or send it.
+      delete data.name; delete data.period;
+      const ev = data.events ?? [];
+      if (ev.some((e) => e.type === 'student-name' && ('name' in e || 'period' in e))) {
+        let prev = data.id;
+        for (const e of ev) { if (e.type === 'student-name') { delete e.name; delete e.period; } e.h = chainHash(prev, e); prev = e.h; }
+      }
       this.data = data;
       this.log('session-resume', { build: build?.fullId ?? null });
     }
@@ -22,7 +29,6 @@ export class Session {
 
   get id() { return this.data.id; }
   get seed() { return this.data.id; }
-  get name() { return this.data.name; }
 
   log(type, details = {}) {
     const ev = this.data.events;
@@ -35,13 +41,6 @@ export class Session {
     if (ev.length > MAX_EVENTS) ev.splice(1, ev.length - MAX_EVENTS); // keep the first event; the reader reports the gap
     this.dirty = true;
     return event;
-  }
-
-  setName(name, period) {
-    this.data.name = String(name).trim().slice(0, 60);
-    this.data.period = String(period ?? '').trim().slice(0, 20);
-    this.log('student-name', { name: this.data.name, period: this.data.period });
-    this.save();
   }
 
   progressKey(levelId, cargoId) { return `${levelId}/${cargoId}`; }
@@ -59,10 +58,9 @@ export class Session {
   async exportFile(build) {
     this.log('log-download', { events: this.data.events.length + 1 });
     this.save();
-    const record = { format: 'great-contraption-log', version: 1, id: this.data.id, name: this.data.name, period: this.data.period, createdAt: this.data.createdAt, savedAt: new Date().toISOString(), build: build ?? null, progress: this.data.progress, events: this.data.events };
+    const record = { format: 'great-contraption-log', version: 1, id: this.data.id, createdAt: this.data.createdAt, savedAt: new Date().toISOString(), build: build ?? null, progress: this.data.progress, events: this.data.events };
     const text = await sealLog(record);
-    const safe = (this.data.name || 'Student').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'Student';
-    return { text, filename: `GreatContraption_${safe}_${this.data.id}${FILE_EXT}` };
+    return { text, filename: `GreatContraption_${this.data.id}${FILE_EXT}` };
   }
 }
 
