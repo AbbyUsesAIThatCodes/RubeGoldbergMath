@@ -7,11 +7,11 @@
   "codename": "Unassigned",
   "codenameNote": "No codename has been accepted yet; Unassigned is an explicit placeholder.",
   "scope": "release",
-  "ordinal": 4,
-  "builtAtUtc": "2026-11-29T19:35:10.031Z",
-  "sourceRevision": "924a05a805622ad41cecf1e037ae8a1e74d66f6a",
+  "ordinal": 5,
+  "builtAtUtc": "2026-11-29T19:43:25.839Z",
+  "sourceRevision": "1c0c95d20427e0dd9d443822c6c7465a5f2af6fe",
   "sourceDirty": false,
-  "sourceFingerprint": "fab2d73cfd3991c035575ac9197783f546b29caf8e21205e6ad9c37291ffd33e",
+  "sourceFingerprint": "be4f8066a688383edb9c0d66cc3e684bdf7a28cd3f2af265022a39625102526c",
   "target": "web",
-  "fullId": "0.1.0_Unassigned_release_build-004_20261129T193510Z_g924a05a80562_web"
+  "fullId": "0.1.0_Unassigned_release_build-005_20261129T194325Z_g1c0c95d20427_web"
 }
