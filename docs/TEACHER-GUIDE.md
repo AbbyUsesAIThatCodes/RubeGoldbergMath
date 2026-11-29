@@ -10,6 +10,8 @@
 
 **Machine panels** have three sections: the machine itself (its givens, its settings, and Test This Part), an example of how it works, and The Math. The example and math sections fold closed, and the game remembers that choice. Every setting has − and + buttons, a slider, and a numbers-only box. Typed values snap to the nearest real choice with a short explanation (for example, "Effort Arm choices go from 75 to 225 cm in steps of 25, so 112 became 100 cm."), so puzzles stay fair. The log records whether each change came from a button, the slider, or typing, and what was typed.
 
+**Example: How It Works** is a sandbox with its own friendly numbers. It never changes the student's machine. Students can drag the parts: slide the fulcrum, effort, and load along the beam; drag a weight down to make it heavier or up to make it lighter; drag the moving pulley block's handle for more strands; drag a gear's edge outward for more teeth. Every value also has buttons, a slider, and a numbers-only box. The lever label changes (first, second, or third class) as parts are rearranged, and the beam tips toward whichever side wins. In Challenge mode the example shows only pictures and "which side wins" until the student asks for a hint on that machine; in Learn and Free Play it shows the math. Example use is logged.
+
 **Striped parts:** yellow-and-black parts are hand-off parts (gates, kickers, exit doors). They move the passenger from machine to machine and are not part of the math. Students can point at one to read what it does, and the status line narrates them during runs.
 
 **Speed:** ½×, 1×, 2×, and 4× buttons. Level 3 takes about two minutes at 1×.

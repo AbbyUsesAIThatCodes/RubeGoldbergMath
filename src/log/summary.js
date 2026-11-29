@@ -26,6 +26,7 @@ export function describeEvent(e) {
     case 'session-resume': return 'Opened the game again';
     case 'student-name': return 'Name entry (older version; the name was removed)';
     case 'intro-closed': return 'Read the welcome message';
+    case 'example': return `Tried the example in ${where}: ${Object.entries(e.values ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')}`;
     case 'mode': return `Switched to ${e.mode}`;
     case 'level-start': return `Opened ${e.level} with the ${e.cargo}`;
     case 'cargo': return `Chose the ${e.cargo}`;
