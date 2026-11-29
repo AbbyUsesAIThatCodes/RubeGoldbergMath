@@ -28,7 +28,7 @@ export function liftGeometry(cx, targetCm) {
   return { cx, xw, S, h, xOut, yOut, inX: cx - cw - 0.45, inY: floor0 + 0.08 };
 }
 
-export function createLiftNode({ ox, oy, cx, targetCm, drive, kickDelay = null, rackLimitCm = Infinity }) {
+export function createLiftNode({ ox, oy, cx, targetCm, drive, kickDelay = null, rackLimitCm = Infinity, hold = false, startRunning = false }) {
   const { cw, floor0 } = LIFT;
   const g = liftGeometry(cx, targetCm);
   const W = (x, y) => [ox + x, oy + y];
@@ -86,11 +86,11 @@ export function createLiftNode({ ox, oy, cx, targetCm, drive, kickDelay = null, 
       if (node.timer > 0.3) { node.phase = 'running'; node.timer = 0; drive.start?.(); }
     } else if (node.phase === 'running') {
       const r = drive.step(dt, loaded);
-      node.vlift = (r.lift - node.lift) / dt;
+      node.vlift = dt > 0 ? (r.lift - node.lift) / dt : 0;
       node.lift = r.lift;
-      if (r.fail) { node.failed = r.fail; node.phase = 'stalled'; node.vlift = 0; }
+      if (r.fail) { if (!hold) { node.failed = r.fail; node.phase = 'stalled'; node.vlift = 0; } }
       else if (node.lift * 100 > rackLimitCm) { node.phase = 'derailed'; node.failed = { code: 'derail', text: 'The rack ran past the end of its teeth, slipped off the pinion, and dropped.' }; }
-      else if (r.done) { node.phase = 'stopped'; node.timer = 0; node.vlift = 0; node.stopVelocity = r.impactSpeed ?? 0; }
+      else if (r.done && !hold) { node.phase = 'stopped'; node.timer = 0; node.vlift = 0; node.stopVelocity = r.impactSpeed ?? 0; }
     } else if (node.phase === 'derailed') {
       node.vlift -= 9.8 * dt;
       node.lift = Math.max(0, node.lift + node.vlift * dt);
@@ -128,6 +128,12 @@ export function createLiftNode({ ox, oy, cx, targetCm, drive, kickDelay = null, 
     return { code: 'missed', text: 'The cargo missed the doorway.' };
   };
   node.measured = () => ({ liftCm: Math.round(node.lift * 1000) / 10, targetCm });
+  node.hold = hold;
+  if (startRunning) {
+    // Free-motion preview: the passenger is already loaded and the latch is off.
+    node.phase = 'running'; node.kickerUp = 1; kicker.enabled = true;
+    node.lift = drive.initialLift?.() ?? 0;
+  }
   node.update(0, null);
   return node;
 }

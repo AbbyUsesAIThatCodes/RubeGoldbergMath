@@ -60,6 +60,12 @@ export class SceneView {
     renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
     renderer.domElement.addEventListener('pointerup', (e) => { if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 6) this.handlePick(e); downAt = null; });
     renderer.domElement.addEventListener('pointermove', (e) => this.handleHover(e));
+    // Dragging machine parts. Listen on the container in the capture phase so a grab
+    // on a part wins over the camera controls (which listen on the canvas itself).
+    container.addEventListener('pointerdown', (e) => this.dragStart(e), true);
+    window.addEventListener('pointermove', (e) => this.dragMove(e));
+    window.addEventListener('pointerup', (e) => this.dragEnd(e));
+    window.addEventListener('pointercancel', (e) => this.dragEnd(e));
   }
 
   buildEnvironment() {
@@ -257,13 +263,20 @@ export class SceneView {
   }
   handlePick(e) { const i = this.pickIndex(e); if (i != null) this.onPick?.(i); }
   handleHover(e) {
-    if (e.buttons) return;
+    if (e.buttons || this.dragging) return;
     const i = this.pickIndex(e);
     this.renderer.domElement.style.cursor = i != null ? 'pointer' : 'grab';
     // Hand-off parts explain themselves on hover.
     this.raycaster.setFromCamera(this.ndc(e), this.camera);
     const hits = this.raycaster.intersectObjects([this.machineGroup, this.staticMeshes].filter(Boolean), true);
-    const part = hits[0]?.object.userData.part;
+    let o = hits[0]?.object;
+    while (o && !o.userData.drag && !o.userData.part) o = o.parent;
+    if (o?.userData.drag) {
+      this.renderer.domElement.style.cursor = o.userData.drag.cursor ?? 'grab';
+      this.onHoverPart?.(`${o.userData.drag.hint}.`, e.clientX, e.clientY);
+      return;
+    }
+    const part = o?.userData.part;
     this.onHoverPart?.(part ? PART_INFO[part] : null, e.clientX, e.clientY);
   }
 
@@ -271,6 +284,49 @@ export class SceneView {
     const v = new THREE.Vector3(x, y, z).project(this.camera);
     const r = this.renderer.domElement;
     return { x: (v.x + 1) / 2 * r.clientWidth, y: (1 - v.y) / 2 * r.clientHeight, behind: v.z > 1 };
+  }
+
+  // ---------------------------------------------------------------- dragging parts
+  dragSpecAt(e) {
+    if (!this.machineGroup) return null;
+    this.raycaster.setFromCamera(this.ndc(e), this.camera);
+    const hit = this.raycaster.intersectObjects(this.machineGroup.children, true)[0];
+    if (!hit) return null;
+    let o = hit.object;
+    while (o && !o.userData.drag) o = o.parent;
+    return o ? { spec: o.userData.drag, node: o.userData.nodeIndex ?? hit.object.userData.nodeIndex } : null;
+  }
+  dragPoint(e, spec) {
+    this.raycaster.setFromCamera(this.ndc(e), this.camera);
+    const plane = spec.plane === 'y' ? new THREE.Plane(new THREE.Vector3(0, 1, 0), -spec.y) : new THREE.Plane(new THREE.Vector3(0, 0, 1), -spec.z);
+    const out = new THREE.Vector3();
+    return this.raycaster.ray.intersectPlane(plane, out) ? out : null;
+  }
+  dragStart(e) {
+    if (e.button !== 0 || !e.isPrimary) return;
+    const found = this.dragSpecAt(e);
+    if (!found || !this.onDragPart) return;
+    const p = this.dragPoint(e, found.spec);
+    if (!p || this.onDragPart('start', found.node, found.spec, p, p) === false) return;
+    this.dragging = { ...found, start: p.clone(), pointerId: e.pointerId };
+    this.controls.enabled = false;
+    this.tween = null;
+    this.renderer.domElement.style.cursor = 'grabbing';
+    e.stopPropagation();
+  }
+  dragMove(e) {
+    const d = this.dragging;
+    if (!d || e.pointerId !== d.pointerId) return;
+    const p = this.dragPoint(e, d.spec);
+    if (p) this.onDragPart('move', d.node, d.spec, p, d.start);
+  }
+  dragEnd(e) {
+    const d = this.dragging;
+    if (!d || (e.pointerId != null && e.pointerId !== d.pointerId)) return;
+    this.dragging = null;
+    this.controls.enabled = true;
+    this.renderer.domElement.style.cursor = 'grab';
+    this.onDragPart('end', d.node, d.spec, null, d.start);
   }
 
   // ---------------------------------------------------------------- effects

@@ -44,9 +44,10 @@ export const tackle = {
       ],
     };
   },
-  build(cfg, s, cargo, ox, oy) {
+  build(cfg, s, cargo, ox, oy, opts = {}) {
     const n = s.strands, E = cfg.effortWeight, W = cargo.weight, travel = cfg.effortDrop / 100 / n;
     let x = 0, v = 0, t = 0;
+    if (opts.init?.x != null) { x = Math.min(travel, Math.max(0, opts.init.x)); v = x > 0 && x < travel ? opts.init.v ?? 0 : 0; }
     const drive = {
       step(dt, loaded) {
         t += dt;
@@ -58,8 +59,10 @@ export const tackle = {
         return { lift: x };
       },
       visual: () => ({ weightDrop: x * n, strands: n }),
+      state: () => ({ x, v }),
+      initialLift: () => x,
     };
-    const node = createLiftNode({ ox, oy, cx: tackle.carrierX, targetCm: cfg.targetCm, drive });
+    const node = createLiftNode({ ox, oy, cx: tackle.carrierX, targetCm: cfg.targetCm, drive, hold: opts.hold, startRunning: opts.hold });
     node.mech = { strands: n, effortDrop: cfg.effortDrop / 100 };
     return node;
   },
@@ -115,12 +118,14 @@ export const elevator = {
       ],
     };
   },
-  build(cfg, s, cargo, ox, oy) {
+  build(cfg, s, cargo, ox, oy, opts = {}) {
     const n = cfg.strands, E = cfg.bucketWeight + s.bags * cfg.bagWeight, W = cargo.weight, travel = cfg.targetCm / 100;
     let x = 0, v = 0, t = 0, tripped = false;
+    if (opts.init?.x != null) { x = Math.min(travel, Math.max(0, opts.init.x)); v = x > 0 && x < travel ? opts.init.v ?? 0 : 0; }
     const drive = {
       step(dt, loaded) {
         t += dt;
+        if (tripped && opts.hold) return { lift: x, done: true }; // the safety brake holds the car
         const a = tackleAccel(n, E, loaded ? W : 0);
         if (x === 0 && v === 0 && a <= 0) return t > 1.3 ? { lift: 0, fail: stallFail(`${n} strands × ${fmt(E, 1)} N = ${fmt(n * E, 1)} N of lifting force, which is not more than the ${W} N load.`) } : { lift: 0 };
         v += a * dt; x += v * dt;
@@ -130,8 +135,10 @@ export const elevator = {
         return { lift: x };
       },
       visual: () => ({ weightDrop: x * n, strands: n, bags: s.bags, speed: v, tripped }),
+      state: () => ({ x, v }),
+      initialLift: () => x,
     };
-    const node = createLiftNode({ ox, oy, cx: elevator.carrierX, targetCm: cfg.targetCm, drive });
+    const node = createLiftNode({ ox, oy, cx: elevator.carrierX, targetCm: cfg.targetCm, drive, hold: opts.hold, startRunning: opts.hold });
     node.mech = { strands: n, bags: s.bags };
     const base = node.missReason;
     node.missReason = () => tripped ? { code: 'governor', text: `Too much effort! The car went faster than 1 m/s, so the safety brake grabbed it ${Math.round((travel - x) * 100)} cm below the doorway.` } : base();
