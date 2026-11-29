@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "status": "passed",
-  "buildId": "0.1.0_Unassigned_release_build-001_20261129T181243Z_gfa57905ce192_web",
-  "runtimeRevision": "fa57905ce1921374ed0ff65a05665964261102c0",
-  "validatedAtUtc": "2026-11-29T18:12:48.924Z",
+  "buildId": "0.1.0_Unassigned_release_build-002_20261129T184853Z_g6716fef45b15_web",
+  "runtimeRevision": "6716fef45b15494a1d8ee6623e2c067382edad4a",
+  "validatedAtUtc": "2026-11-29T18:48:58.250Z",
   "unitTests": "npm test passed",
   "browserChecks": [
     {
@@ -11,7 +11,7 @@
       "ok": true
     },
     {
-      "name": "first visit asks for a name and shows a unique session ID",
+      "name": "first visit explains the game, asks for no personal information, and shows a game code",
       "ok": true
     },
     {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build-id" content="0.1.0_Unassigned_release_build-001_20261129T181243Z_gfa57905ce192_web">
+<meta name="build-id" content="0.1.0_Unassigned_release_build-002_20261129T184853Z_g6716fef45b15_web">
 <meta name="theme-color" content="#163b39">
 <title>The Great Contraption</title>
 <meta name="description" content="Build a chain-reaction machine from levers, pulleys, and gears. Use mechanical advantage and gear ratios to carry a ping-pong ball, a chicken, or a llama to the goal.">
@@ -62,7 +62,7 @@
   <p id="status" aria-live="polite"></p>
 
   <footer id="footer">
-    <div class="who"><button id="edit-name" class="link">Name</button> · <span>Session <b id="session-id" class="selectable">…</b></span></div>
+    <div class="who"><span>Game Code <b id="session-id" class="selectable">…</b></span></div>
     <button id="download-log" class="primary small">⬇ Download My Log</button>
     <label><input type="checkbox" id="reduced"> Reduced Motion</label>
     <label><input type="checkbox" id="mute"> Mute</label>
@@ -73,12 +73,12 @@
 <dialog id="start-dialog" aria-labelledby="start-title">
   <p class="eyebrow">The Great Contraption</p>
   <h2 id="start-title">Welcome, Engineer!</h2>
-  <p>Type your name so your teacher knows whose log this is.</p>
+  <p><b>Your job:</b> get your passenger to the goal at the end of a giant machine.</p>
+  <p>The machine is made of levers, pulleys, and gears. Each one must be set just right. Set one wrong, and your passenger will fall, get stuck, or go flying!</p>
+  <p>Use math to set each machine. Test one machine at a time. Then run them all.</p>
+  <p>When you finish, click <b>Download My Log</b> and turn in the file on Google Classroom.</p>
   <form method="dialog" id="start-form">
-    <label>Your Name <input id="name-input" autocomplete="off" maxlength="60" required placeholder="First name and last initial"></label>
-    <label>Class Period <input id="period-input" autocomplete="off" maxlength="20" placeholder="Optional"></label>
-    <p class="session-line">Your session ID is <b id="start-session" class="selectable">…</b>. It is saved in this browser.</p>
-    <button class="primary big" id="start-go">Start Building</button>
+    <button class="primary big" id="start-go">Let's Build!</button>
   </form>
 </dialog>
 
@@ -95,7 +95,7 @@
   </ol>
   <p><b>Look around:</b> drag to orbit, right-drag to slide, scroll or pinch to zoom. Home View shows everything. Follow keeps the camera on the passenger.</p>
   <p><b>Modes:</b> <b>Learn</b> is a guided tutorial. <b>Challenge</b> has three levels; the math answers stay hidden until you test a part or press Show My Math. <b>Free Play</b> lets you try any machine.</p>
-  <p><b>Your log:</b> the game records what you try. Press <b>Download My Log</b> and turn in the file. Your numbers are different from your classmates' numbers, so do your own math!</p>
+  <p><b>Your log:</b> the game records what you try. Press <b>Download My Log</b> and turn in the file on Google Classroom. Your numbers are different from your classmates' numbers, so do your own math!</p>
   <p class="fine">About the physics: the passenger is a rolling ball (or rides in a clear rolling pod) with gravity, bouncing, friction, and a little air drag. The machines are ideal (no friction) so the math is exact. Weights are rounded classroom numbers and sizes are cartoon-scaled.</p>
   <button class="primary dialog-close">Back To The Workshop</button>
 </dialog>

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repo": "RubeGoldbergMath",
-  "buildId": "0.1.0_Unassigned_release_build-001_20261129T181243Z_gfa57905ce192_web",
-  "runtimeRevision": "fa57905ce1921374ed0ff65a05665964261102c0",
+  "buildId": "0.1.0_Unassigned_release_build-002_20261129T184853Z_g6716fef45b15_web",
+  "runtimeRevision": "6716fef45b15494a1d8ee6623e2c067382edad4a",
   "manifest": "build-manifest.json",
   "policy": "Deploy exactly these locally verified bytes. No compilation or dependency install during publication. Teacher tools are never part of the payload.",
   "files": [
@@ -13,13 +13,13 @@
     },
     {
       "path": "app.js",
-      "bytes": 672608,
-      "sha256": "c4c83fdbd92d24e7412396c84a45c91c9ae3072956ed27ab941e51abdf43aa73"
+      "bytes": 672063,
+      "sha256": "f83e0b258e3d120e8d843e42af12037f84501c3b72c09d5e459792344b7db138"
     },
     {
       "path": "build-manifest.json",
       "bytes": 627,
-      "sha256": "57d828cf45c1c5cfd5c244fe8de643ebe022eead1217e5d2de663683553c4759"
+      "sha256": "002ce90971bd52cdaeb192284edb9deb491fd8833fe827386a261f7680262eff"
     },
     {
       "path": "favicon.svg",
@@ -38,8 +38,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 8580,
-      "sha256": "bd7c23ff6c290399849026e017ffde287b4bc498647c895649782688d97a92a4"
+      "bytes": 8403,
+      "sha256": "19aab89d2b6216fbaba1a35496e0c3b325e61ca1213290c7f7e75dd897f7628c"
     },
     {
       "path": "licenses/comic-neue-LICENSE.txt",
@@ -53,8 +53,8 @@
     },
     {
       "path": "style.css",
-      "bytes": 13119,
-      "sha256": "04fab39fd8db6fe681ebd859680da6aac285ed896cc92eae606b2a77e9375d27"
+      "bytes": 12933,
+      "sha256": "29033b40c5a9b8843d099f4048446e64fd3e2b7cd7d64e354b639efdfa40c7f0"
     }
   ]
 }
