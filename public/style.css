@@ -206,3 +206,20 @@ pre{white-space:pre-wrap;font-family:inherit;background:#f3f0e2;border-radius:10
 .snap-note{font-size:13px!important;color:#7a5a06;margin:3px 0 0!important;min-height:0}
 .snap-note:empty{display:none}
 #test-part{width:100%;margin-top:10px}
+
+/* Example sandbox */
+.ex-intro{font-size:13px!important;color:#6b5b2e;margin:0 0 6px!important}
+.psec-example .diagram{background:#fff;border:1px solid #eadfc3;border-radius:12px;padding:4px}
+.ex-picture svg{display:block;width:100%;height:auto;user-select:none}
+.ex-picture svg.dragging{cursor:grabbing!important}
+.ex-picture [data-handle]{cursor:grab}
+.ex-result{font-size:14px!important;line-height:1.4;margin:4px 6px 8px!important;padding:5px 8px;border-radius:8px;background:#f1f5f0}
+.ex-result.effort{background:#e3f3e5}.ex-result.load{background:#fbe4df}.ex-result.balanced{background:#fff3cf}
+.ex-controls{display:grid;gap:4px;margin:0 4px 4px}
+.ex-row{display:grid;grid-template-columns:minmax(74px,1fr) 32px auto 32px minmax(50px,1.1fr);align-items:center;gap:4px}
+.ex-row label{font-size:13px;font-weight:700}
+.ex-row button{font-size:16px;padding:0;min-width:32px;min-height:30px;border-radius:9px}
+.numbox.small{padding:1px 6px 1px 2px;border-width:1.5px}
+.numbox.small input.num{width:38px;font-size:15px;padding:2px 0}
+.numbox.small .unit{font-size:12px}
+.ex-row input[type=range]{width:100%;accent-color:var(--ink)}

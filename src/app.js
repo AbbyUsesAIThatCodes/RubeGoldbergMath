@@ -6,7 +6,7 @@ import { LEVELS, CHALLENGE_ORDER, levelById, generateConfigs, defaultSettings } 
 import { CARGO, LIFT_WINDOW_CM, fractionText, fmt } from './sim/common.js';
 import { Session } from './log/session.js';
 import { TermCards, renderReference, termButton as T } from './ui/vocab.js';
-import { createDiagram } from './ui/diagrams.js';
+import { createExample, exampleStart } from './ui/examples.js';
 import { TUTORIAL_STEPS } from './ui/coach.js';
 import { Sound } from './ui/sound.js';
 
@@ -65,6 +65,7 @@ function loadLevel(levelId, { cargoId = state.cargoId, keepCamera = false } = {}
   state.status = state.level.nodes.map(() => 'untested');
   state.measured = state.level.nodes.map(() => null);
   state.revealed = new Set();
+  state.examples = {};
   state.selected = null; state.running = null;
   prefs.levelId = levelId; prefs.cargoId = cargoId; prefs.mode = state.mode; savePrefs();
   state.sim = makeSim('run');
@@ -205,6 +206,7 @@ function renderPanel() {
     </section>
     <details class="psec psec-example" data-fold="example" ${fold.example === false ? '' : 'open'}>
       <summary><span>Example: How It Works</span></summary>
+      <p class="ex-intro">Try your own numbers here. This example does not change your machine.</p>
       <div class="diagram"></div>
     </details>
     <details class="psec math" data-fold="math" ${fold.math === false ? '' : 'open'}>
@@ -214,7 +216,9 @@ function renderPanel() {
       ${['seesaw', 'wheelbarrow', 'flipper', 'tackle', 'hoist', 'rack', 'rack2'].includes(type) ? `<p class="given fine">The doorway accepts a lift within about ${Math.floor(LIFT_WINDOW_CM)} cm.</p>` : ''}
     </details>`;
   panel.hidden = false;
-  diagram = createDiagram(panel.querySelector('.diagram'), m, cfg, s, cargo, reveal);
+  const exKey = `${state.levelId}/${i}`;
+  state.examples[exKey] ??= exampleStart(type);
+  diagram = createExample(panel.querySelector('.diagram'), { type, values: state.examples[exKey], reveal, onChange: (key, value, via) => logExample(i, type, key, value, via) });
   panel.querySelector('.close').addEventListener('click', closePanel);
   panel.querySelector('#test-part').addEventListener('click', () => testPart(i));
   panel.querySelector('#reveal')?.addEventListener('click', () => { state.revealed.add(i); session.log('hint', { level: state.levelId, node: i, machine: type }); renderPanel(); });
@@ -246,6 +250,17 @@ function renderPanel() {
     });
     box.addEventListener('change', commit);
   }
+}
+
+// Example changes are logged once per change (drags and slider sweeps are combined).
+let exPending = null;
+function logExample(node, machine, key, value, via) {
+  const flush = () => { if (exPending) { session.log('example', exPending); exPending = null; } };
+  if (via === 'drag-end') { flush(); return; }
+  if (!key) return;
+  exPending = { level: state.levelId, node, machine, values: { ...state.examples[`${state.levelId}/${node}`] }, via };
+  clearTimeout(logExample.timer);
+  if (via === 'button' || via === 'typed') flush(); else logExample.timer = setTimeout(flush, 900);
 }
 
 function setVar(i, key, value, via = 'button', typed = null) {
@@ -553,7 +568,7 @@ function frame(now) {
     view.render(dt);
     positionTags();
   }
-  if (diagram && !$('#panel').hidden) diagram.update(prefs.reduced ? 0.6 : now / 1000);
+  if (diagram && !$('#panel').hidden) diagram.update(now / 1000, !!prefs.reduced);
   requestAnimationFrame(frame);
 }
 

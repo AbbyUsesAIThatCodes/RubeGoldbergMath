@@ -88,6 +88,28 @@ await check('the panel has three sections and typed values snap to real choices'
   await page.locator('#panel details[data-fold="math"] > summary').click();
 });
 
+await check('the example diagram can be dragged and does not change the real machine', async () => {
+  const realBefore = await page.evaluate(() => JSON.stringify(window.__app.state.settings[0]));
+  const bbox = (h) => page.evaluate((id) => { const e = document.querySelector(`.ex-picture [data-handle="${id}"]`); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }, h);
+  const box = await bbox('fulcrum');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let k = 1; k <= 8; k++) await page.mouse.move(box.x + box.width / 2 + k * 8, box.y + box.height / 2);
+  await page.mouse.up();
+  const ex = await page.evaluate(() => window.__app.state.examples['tutorial/0']);
+  assert.ok(ex.xF > 100, `fulcrum moved to ${ex.xF}`);
+  assert.equal(await page.locator('#ex-xF').inputValue(), String(ex.xF), 'the text box follows the drag');
+  const lb = await bbox('load');
+  await page.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2);
+  await page.mouse.down();
+  for (let k = 1; k <= 8; k++) await page.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2 + k * 5);
+  await page.mouse.up();
+  assert.ok(await page.evaluate(() => window.__app.state.examples['tutorial/0'].load) > 10, 'dragging the load down made it heavier');
+  assert.match(await page.locator('.ex-result').innerText(), /MA = /);
+  assert.equal(await page.evaluate(() => JSON.stringify(window.__app.state.settings[0])), realBefore, 'the real machine is unchanged');
+  await page.waitForFunction(() => window.__app.session.data.events.some((e) => e.type === 'example'), null, { timeout: 3000 });
+});
+
 await check('testing a correct part succeeds and marks it green', async () => {
   await page.evaluate(() => { const A = window.__app; const ans = A.state.configs[0].answer; for (const [k, v] of Object.entries(ans)) A.setVar(0, k, v); });
   await page.click('#test-part');
@@ -120,6 +142,7 @@ await check('Challenge mode hides the math until a hint is requested', async () 
   await page.evaluate(() => { document.querySelector('#result').hidden = true; window.__app.loadLevel('level2'); window.__app.selectNode(2); });
   const math = await page.locator('#panel .math').innerText();
   assert.match(math, /\?/);
+  assert.doesNotMatch(await page.locator('.ex-result').innerText(), /\d/, 'the example shows no numbers in Challenge');
   await page.click('#reveal');
   assert.doesNotMatch(await page.locator('#panel .math .ma').innerText(), /\?$/);
   await page.screenshot({ path: path.join(out, 'challenge-panel.png') });
