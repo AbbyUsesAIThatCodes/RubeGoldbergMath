@@ -24,7 +24,7 @@ function canvasTexture(w, h, draw, repeat = [1, 1]) {
 }
 
 // Exposed for the clipping audit tool (tools/clip-audit.mjs).
-globalThis.__THREE = THREE;
+globalThis.__THREE = { Box3: THREE.Box3, Vector3: THREE.Vector3 }; // only what the audit needs, so unused three.js code is still left out of the build
 
 export class SceneView {
   constructor(container, { onPick, reducedMotion = () => false } = {}) {
