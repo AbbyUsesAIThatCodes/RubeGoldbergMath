@@ -1,7 +1,7 @@
 // Three.js scene: workshop environment, the contraption, camera control, picking, and effects.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { COLORS, mat, box, cyl, plank, flatLabel } from './kit.js';
+import { COLORS, mat, box, cyl, plank, flatLabel, hazardMaterial, PART_INFO } from './kit.js';
 import { buildMachineVisual } from './machines3d.js';
 import { createCargoModel, poseCargo } from './cargo3d.js';
 
@@ -164,7 +164,16 @@ export class SceneView {
       for (const z of [-0.2, 0.2]) { const rail = plank(c.wax, c.way + 0.05, c.wbx, c.wby + 0.05, 0.03, 0.025, COLORS.load, { z }); this.staticMeshes.add(rail); }
     }
     this.staticMeshes.add(m);
-    if (c.style === 'gate' || c.style === 'door') { const order = this.sim.world.colliders.filter((k) => !k.frame && k.style && STYLE[k.style] && k.tag !== 'ground').indexOf(c); this.toggles.push({ collider: c, mesh: m, order }); }
+    if (c.style === 'gate' || c.style === 'door') {
+      m.material = hazardMaterial();
+      m.userData.part = c.style === 'gate' ? 'start-gate' : 'exit-door';
+      const order = this.sim.world.colliders.filter((k) => !k.frame && k.style && STYLE[k.style] && k.tag !== 'ground').indexOf(c);
+      // Open by sliding: the start gate drops into the platform; the exit door slides along the shroud.
+      const len = Math.hypot(c.wbx - c.wax, c.wby - c.way);
+      const dir = c.style === 'gate' ? [0, -(len + 0.04)] : [(c.wbx - c.wax) / len * (len + 0.04), (c.wby - c.way) / len * (len + 0.04)];
+      if (c.style === 'door') m.position.z = -0.03;
+      this.toggles.push({ collider: c, mesh: m, order, base: m.position.clone(), dir, t: c.enabled ? 0 : 1 });
+    }
   }
 
   addGoal(G, goal, cargoId) {
@@ -196,7 +205,11 @@ export class SceneView {
     const sim = this.sim;
     if (!sim) return;
     sim.nodes.forEach((n, i) => this.machineVisuals[i]?.update(n));
-    for (const t of this.toggles) t.mesh.visible = t.collider.enabled;
+    for (const t of this.toggles) {
+      const target = t.collider.enabled ? 0 : 1;
+      t.t = dt > 0 && !this.reducedMotion() ? (target > t.t ? Math.min(target, t.t + dt / 0.25) : Math.max(target, t.t - dt / 0.25)) : target;
+      t.mesh.position.set(t.base.x + t.dir[0] * t.t, t.base.y + t.dir[1] * t.t, t.base.z);
+    }
     const mood = sim.status === 'failing' || (sim.status === 'done' && sim.result?.status === 'fail') ? 'scared' : sim.result?.status === 'success' ? 'happy' : 'calm';
     poseCargo(this.cargo, sim.world.cargo, dt, mood);
   }
@@ -243,7 +256,16 @@ export class SceneView {
     return hit ? hit.object.userData.nodeIndex ?? null : null;
   }
   handlePick(e) { const i = this.pickIndex(e); if (i != null) this.onPick?.(i); }
-  handleHover(e) { if (e.buttons) return; const i = this.pickIndex(e); this.renderer.domElement.style.cursor = i != null ? 'pointer' : 'grab'; }
+  handleHover(e) {
+    if (e.buttons) return;
+    const i = this.pickIndex(e);
+    this.renderer.domElement.style.cursor = i != null ? 'pointer' : 'grab';
+    // Hand-off parts explain themselves on hover.
+    this.raycaster.setFromCamera(this.ndc(e), this.camera);
+    const hits = this.raycaster.intersectObjects([this.machineGroup, this.staticMeshes].filter(Boolean), true);
+    const part = hits[0]?.object.userData.part;
+    this.onHoverPart?.(part ? PART_INFO[part] : null, e.clientX, e.clientY);
+  }
 
   screenPoint(x, y, z = 0) {
     const v = new THREE.Vector3(x, y, z).project(this.camera);

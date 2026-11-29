@@ -119,6 +119,22 @@ await check('every machine renders in Free Play', async () => {
   await page.screenshot({ path: path.join(out, 'free-wheel.png') });
 });
 
+await check('hand-off parts are striped and explain themselves', async () => {
+  const tip = await page.evaluate(() => {
+    const A = window.__app, v = window.__view;
+    A.setMode('free', 'free-tackle'); v.frameSim(0); v.render(0);
+    const n = A.state.sim.nodes[0], g = n.geometry;
+    v.animateTo(v.viewFor(g.ox + g.cx - 0.9, g.ox + g.xw + 0.6, g.oy, g.oy + 1.6, { azimuth: 0.3, polar: 0.2 }), true); v.render(0);
+    const p = v.screenPoint(g.ox + g.cx + g.cw + 0.03, n.visual.carrierY + 0.15, 0.1), r = v.renderer.domElement.getBoundingClientRect();
+    v.handleHover({ clientX: r.left + p.x, clientY: r.top + p.y, buttons: 0 });
+    return document.querySelector('#part-tip').textContent;
+  });
+  assert.match(tip, /^Gate:.*not part of the math/);
+  await page.evaluate(() => { window.__app.setMode('learn'); document.querySelector('#part-tip').hidden = true; });
+  await page.click('#change-level'); // Restart Tutorial
+  assert.match(await page.locator('#coach').innerText(), /hand-off parts/i);
+});
+
 await check('vocabulary cards and the searchable reference work', async () => {
   await page.evaluate(() => window.__app.setMode('learn'));
   await page.locator('#coach .term').first().click();

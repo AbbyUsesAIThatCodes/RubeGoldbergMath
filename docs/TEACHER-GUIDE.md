@@ -8,6 +8,8 @@
 4. Students switch passengers to get new numbers: the llama (96 N) needs far more effort force than the ping-pong ball (12 N).
 5. At the end of class: **Download My Log**, then turn in the `.gclog` file on Google Classroom. Classroom records who turned in each file, and the file itself contains no name.
 
+**Striped parts:** yellow-and-black parts are hand-off parts (gates, kickers, exit doors). They move the passenger from machine to machine and are not part of the math. Students can point at one to read what it does, and the status line narrates them during runs.
+
 **Speed:** ½×, 1×, 2×, and 4× buttons. Level 3 takes about two minutes at 1×.
 **Accessibility:** everything works with a keyboard; vocabulary terms open definition cards with mouse, keyboard focus, or touch; Reduced Motion turns off camera swoops and effects; Mute turns off sounds.
 
