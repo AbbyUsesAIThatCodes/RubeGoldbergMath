@@ -152,3 +152,25 @@ export function rulerMesh(heightCm, widthM = 0.09) {
   m.userData.zeroOffset = -hM / 2 + 10 / pxPerCm / 100; // y of the 0 cm mark relative to the center
   return m;
 }
+
+// Yellow-and-black safety stripes: the one look shared by every hand-off part
+// (gates, kickers, doors). It belongs to no math idea, so it never competes with
+// effort teal, load amber, or fulcrum purple.
+let hazard = null;
+export function hazardMaterial() {
+  if (hazard) return hazard;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f5c518'; ctx.fillRect(0, 0, 64, 64);
+  ctx.fillStyle = '#22252a';
+  for (let k = -64; k < 128; k += 32) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + 16, 0); ctx.lineTo(k + 16 - 64, 64); ctx.lineTo(k - 64, 64); ctx.fill(); }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 3); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  hazard = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.15 });
+  return hazard;
+}
+export const PART_INFO = {
+  gate: 'Gate: holds your passenger in the carrier while it lifts, then drops into the floor. A hand-off part, not part of the math.',
+  kicker: 'Kicker: a spring paddle. It flips up behind your passenger, then pushes it to the next machine. A hand-off part, not part of the math.',
+  'start-gate': 'Start Gate: holds your passenger until you press Run.',
+  'exit-door': 'Exit Door: slides open only when the wheel stops. The pocket must be lined up with it.',
+};

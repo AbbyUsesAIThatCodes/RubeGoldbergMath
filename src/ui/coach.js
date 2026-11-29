@@ -4,7 +4,7 @@ import { termButton as T } from './vocab.js';
 export const TUTORIAL_STEPS = [
   {
     title: 'Welcome To The Workshop',
-    body: () => `<p>This is a <b>${T('chain-reaction', 'chain reaction machine')}</b>. Each machine passes your passenger to the next one until it reaches the goal.</p><p>Pick a passenger at the top of the screen. Heavier passengers need more ${T('effort-force', 'effort force')}!</p>`,
+    body: () => `<p>This is a <b>${T('chain-reaction', 'chain reaction machine')}</b>. Each machine passes your passenger to the next one until it reaches the goal.</p><p>Pick a passenger at the top of the screen. Heavier passengers need more ${T('effort-force', 'effort force')}!</p><p>The yellow-and-black striped parts are ${T('hand-off-parts', 'hand-off parts')}. They just pass your passenger along. The math is in the levers, pulleys, and gears.</p>`,
     next: true,
   },
   {

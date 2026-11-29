@@ -17,7 +17,7 @@ The doorway's acceptance window was measured, not assumed: a kicker speed of 1.8
 
 ## Browser Checks (`npm run test:browser`)
 
-Run against the built site in Chromium at 1366×768 (a common Chromebook size), then 1280×720 and 820×1180: load with build ID and no errors; name dialog and session ID; the tutorial coach advancing; a correct part test turning green; a wrong setting failing with an explanation; Level 1 end to end with the llama; Challenge mode hiding the math until a hint; all ten machines rendering in Free Play; vocabulary cards and reference search; downloading a log and verifying it with the real decoder; the ID surviving a reload; no horizontal overflow; no console errors. Screenshots and a JSON report go to `artifacts/`.
+Run against the built site in Chromium at 1366×768 (a common Chromebook size), then 1280×720 and 820×1180: load with build ID and no errors; name dialog and session ID; the tutorial coach advancing; a correct part test turning green; a wrong setting failing with an explanation; Level 1 end to end with the llama; Challenge mode hiding the math until a hint; all ten machines rendering in Free Play; hand-off parts explaining themselves on hover; the welcome popup containing no text fields; vocabulary cards and reference search; downloading a log and verifying it with the real decoder; the ID surviving a reload; no horizontal overflow; no console errors. Screenshots and a JSON report go to `artifacts/`.
 
 ## Not Yet Verified
 

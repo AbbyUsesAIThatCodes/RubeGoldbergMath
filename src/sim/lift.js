@@ -99,12 +99,13 @@ export function createLiftNode({ ox, oy, cx, targetCm, drive, kickDelay = null, 
       const still = c && Math.hypot(c.vx - 0, c.vy) < 0.25;
       if (kickDelay != null ? node.timer >= kickDelay : (node.timer > 0.45 && still) || node.timer > 2.5) { node.phase = 'kicking'; node.timer = 0; gate.enabled = false; }
     } else if (node.phase === 'kicking') {
-      node.gateOpen = Math.min(1, node.timer / 0.12);
+      node.gateOpen = Math.min(1, node.timer / 0.05); // visual: the gate drops into a slot in the floor
       if (node.timer > 0.06) node.kickX = Math.min(cw + 0.08, node.kickX + LIFT.kickSpeed * dt);
       if (node.kickX >= cw + 0.08) { node.phase = 'done'; node.timer = 0; }
     } else if (node.phase === 'done') {
       node.kickX = Math.max(-cw, node.kickX - 0.8 * dt);
       kicker.enabled = false;
+      if (node.kickX <= -cw) node.kickerUp = Math.max(0, node.kickerUp - dt / 0.25); // visual: folds back down
     }
     // drive the carrier and kicker frames
     carrier.y = oy + floor0 + node.lift; carrier.vy = node.vlift;

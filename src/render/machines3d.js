@@ -1,12 +1,21 @@
 // 3D models for each machine. Each builder returns { group, update(node) }.
 // The mechanisms sit just behind the cargo's path (negative z), like a big wall-mounted contraption.
 import * as THREE from 'three';
-import { COLORS, mat, box, cyl, sphere, plank, rope, setRope, gearMesh, holePlate, flatLabel, rulerMesh } from './kit.js';
+import { COLORS, mat, box, cyl, sphere, plank, rope, setRope, gearMesh, holePlate, flatLabel, rulerMesh, hazardMaterial } from './kit.js';
 import { HOLES, WHEEL } from '../sim/machines/gears.js';
 import { CARGO_RADIUS as R, fractionText } from '../sim/common.js';
 
 const ZM = -0.42; // mechanism plane
 const GM = 0.014; // display gear module (meters per tooth)
+
+// A coil spring one unit long along +x (scaled to length each frame).
+let springGeo = null;
+function springGeometry() {
+  if (springGeo) return springGeo;
+  class Helix extends THREE.Curve { getPoint(t, out = new THREE.Vector3()) { const a = t * Math.PI * 2 * 9; return out.set(t, 0.03 * Math.sin(a), 0.03 * Math.cos(a)); } }
+  springGeo = new THREE.TubeGeometry(new Helix(), 160, 0.006, 5, false);
+  return springGeo;
+}
 
 // ------------------------------------------------------------------ lift station
 function liftStation(node, cfg, group) {
@@ -34,15 +43,34 @@ function liftStation(node, cfg, group) {
   const carrier = new THREE.Group(); group.add(carrier);
   const fl = box(2 * cw + 0.1, 0.06, 0.44, COLORS.wood); fl.position.set(0, -0.03, 0); carrier.add(fl);
   const bk = box(2 * cw + 0.1, 0.5, 0.04, COLORS.woodDark); bk.position.set(0, 0.22, -0.23); carrier.add(bk);
-  const gate = box(0.04, 0.27, 0.4, COLORS.red); gate.geometry.translate(0, 0.135, 0); gate.position.set(cw + 0.03, 0, 0); carrier.add(gate);
-  const kicker = box(0.05, 0.2, 0.38, COLORS.effort); kicker.geometry.translate(0, 0.1, 0); carrier.add(kicker);
-  const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.08, 3), mat(COLORS.red)); pointer.rotation.z = Math.PI / 2; pointer.position.set(-cw - 0.09, 0, 0.24); carrier.add(pointer);
+  // Gate: slides straight down through a slot in the carrier floor (never swings into the doorway).
+  const gate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.27, 0.4).translate(0, 0.135, 0), hazardMaterial());
+  gate.castShadow = true; gate.position.set(cw + 0.03, 0, 0); gate.userData.part = 'gate'; carrier.add(gate);
+  const slot = box(0.07, 0.02, 0.44, 0x2b2f33, { shadow: false }); slot.position.set(cw + 0.03, -0.005, 0); carrier.add(slot);
+  // Kicker: a striped paddle on a hinge. It lies flat in the floor, flips up behind the passenger,
+  // and a spring plunger pushes it across.
+  const hinge = new THREE.Group(); carrier.add(hinge);
+  const kicker = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.38).translate(0, 0.1, 0), hazardMaterial());
+  kicker.castShadow = true; kicker.userData.part = 'kicker'; hinge.add(kicker);
+  const pin = cyl(0.018, 0.018, 0.42, 0x6b7375); pin.rotation.x = Math.PI / 2; hinge.add(pin);
+  const spring = new THREE.Mesh(springGeometry(), mat(0x9aa4a6, { metalness: 0.6 }));
+  spring.userData.part = 'kicker'; carrier.add(spring);
+  const plunger = rope(0x6b7375, 0.012); plunger.userData.part = 'kicker'; carrier.add(plunger);
+  const housing = box(0.06, 0.1, 0.08, 0x6b7375); housing.position.set(-cw - 0.02, 0.12, -0.17); carrier.add(housing);
+  const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.08, 3), mat(COLORS.ink)); pointer.rotation.z = Math.PI / 2; pointer.position.set(-cw - 0.09, 0, 0.24); carrier.add(pointer);
   return {
     top, X, Y,
     update(v) {
       carrier.position.set(X(cx), v.carrierY + (v.strain ?? 0), 0);
-      gate.rotation.z = -v.gateOpen * Math.PI / 2;
-      kicker.position.x = v.kickX; kicker.scale.y = Math.max(0.02, v.kickerUp ?? 0);
+      gate.position.y = -v.gateOpen * 0.3;
+      const up = v.kickerUp ?? 0;
+      hinge.position.set(v.kickX, 0, 0);
+      hinge.rotation.z = -(1 - up) * Math.PI / 2; // flat in the floor -> standing up
+      // spring plunger from the housing to the paddle (only while the paddle stands)
+      const px = v.kickX - 0.03, len = px - (-cw + 0.01);
+      plunger.visible = spring.visible = up > 0.6 && len > 0.02;
+      setRope(plunger, -cw + 0.01, 0.12, -0.17, px, 0.12, -0.17);
+      spring.position.set(-cw + 0.01, 0.12, -0.17); spring.scale.set(Math.max(0.02, len), 1, 1);
     },
   };
 }

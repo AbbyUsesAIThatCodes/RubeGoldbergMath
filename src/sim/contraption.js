@@ -138,6 +138,7 @@ export class Contraption {
       const mayArm = this.status === 'running' && (this.mode === 'run' || n.index === this.testIndex);
       if (mayArm && n.phase === 'idle' && n.readyToArm(c, dt)) { n.arm(); this.activeNode = n.index; this.events.push({ type: 'arm', node: n.index }); }
       n.update(dt, c);
+      if (n.phase !== n.lastPhase) { if (n.lastPhase !== undefined) this.events.push({ type: 'phase', node: n.index, phase: n.phase }); n.lastPhase = n.phase; }
     }
     this.world.step(dt);
     if (this.status === 'running') {

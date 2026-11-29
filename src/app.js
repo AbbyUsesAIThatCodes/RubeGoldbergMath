@@ -39,6 +39,12 @@ try {
   view = new SceneView($('#scene'), { onPick: (i) => selectNode(i), reducedMotion: () => prefs.reduced });
   $('#scene .loading')?.remove();
   window.__view = view;
+  view.onHoverPart = (text, x, y) => {
+    const tip = $('#part-tip');
+    if (!text) { tip.hidden = true; return; }
+    tip.textContent = text; tip.hidden = false;
+    tip.style.left = `${Math.min(window.innerWidth - 300, x + 14)}px`; tip.style.top = `${y + 16}px`;
+  };
 } catch (e) {
   $('#scene').innerHTML = '<p class="loading">This computer could not start 3D graphics (WebGL). Try another browser, or ask your teacher.</p>';
   console.error(e);
@@ -275,6 +281,11 @@ function handleSimEvents() {
   for (const e of sim.events.splice(0)) {
     if (e.type === 'impact') {
       if (e.tag === 'ground' || e.speed > 3) { view?.puff(e.x, e.y - 0.1); sound.play('bonk'); } else if (e.speed > 1.6) sound.play('clank');
+    } else if (e.type === 'phase') {
+      const who = CARGO[state.cargoId].name, k = e.node + 1;
+      const msg = { arming: `Machine ${k}: the striped gate holds ${who} in, and the kicker flips up behind.`, kicking: `Machine ${k}: the gate drops and the kicker pushes ${who} toward the doorway!` }[e.phase]
+        ?? (e.phase === 'stopped' && state.level.nodes[e.node] === 'wheel' ? `Machine ${k}: the crank stopped, so the striped exit door slides open.` : null);
+      if (msg) setStatus(msg);
     } else if (e.type === 'arm' && state.running?.kind === 'run') {
       setStatus(`Machine ${e.node + 1}: ${MACHINES[state.level.nodes[e.node]].title}`);
     } else if (e.type === 'fail') {
