@@ -1,0 +1,332 @@
+// 3D models for each machine. Each builder returns { group, update(node) }.
+// The mechanisms sit just behind the cargo's path (negative z), like a big wall-mounted contraption.
+import * as THREE from 'three';
+import { COLORS, mat, box, cyl, sphere, plank, rope, setRope, gearMesh, holePlate, flatLabel, rulerMesh } from './kit.js';
+import { HOLES, WHEEL } from '../sim/machines/gears.js';
+import { CARGO_RADIUS as R, fractionText } from '../sim/common.js';
+
+const ZM = -0.42; // mechanism plane
+const GM = 0.014; // display gear module (meters per tooth)
+
+// ------------------------------------------------------------------ lift station
+function liftStation(node, cfg, group) {
+  const g = node.geometry, { ox, oy, cx, cw, floor0, xw, S, h } = g;
+  const X = (x) => ox + x, Y = (y) => oy + y;
+  const top = S + h + 0.9;
+  // guide rails
+  for (const s of [-1, 1]) { const r = box(0.05, top, 0.05, COLORS.steel, { mat: { metalness: 0.5, roughness: 0.3 } }); r.position.set(X(cx + s * (cw + 0.08)), Y(top / 2), -0.24); group.add(r); }
+  // pit mat
+  const pit = box(xw - (cx - cw - 0.5), 0.02, 0.9, 0x5f6f6b); pit.position.set(X((xw + cx - cw - 0.5) / 2), Y(0.01), -0.1); group.add(pit);
+  // doorway tower with a slot
+  const wallW = 0.32, wallD = 0.95;
+  const low = box(wallW, S, wallD, COLORS.brick); low.position.set(X(xw + wallW / 2), Y(S / 2), -0.15); group.add(low);
+  const up = box(wallW, 1.4, wallD, COLORS.brick); up.position.set(X(xw + wallW / 2), Y(S + h + 0.7), -0.15); group.add(up);
+  const back = box(wallW, h, 0.3, 0x9a4a35); back.position.set(X(xw + wallW / 2), Y(S + h / 2), -0.47); group.add(back);
+  for (const yy of [S, S + h]) { const trim = box(wallW + 0.06, 0.05, wallD + 0.04, COLORS.cream); trim.position.set(X(xw + wallW / 2), Y(yy), -0.15); group.add(trim); }
+  const sign = flatLabel(`Doorway ${cfg.targetCm} cm`, 0.16, { bg: '#fff6dc', color: '#7a2f1c', size: 56 });
+  sign.position.set(X(xw + wallW / 2), Y(S + h + 0.22), 0.34); group.add(sign);
+  // measuring ruler, zero at the carrier floor's starting height
+  const rulerCm = Math.ceil((cfg.targetCm + 40) / 10) * 10;
+  const ruler = rulerMesh(rulerCm);
+  ruler.position.set(X(cx - cw - 0.16), Y(floor0) - ruler.userData.zeroOffset, 0.22); group.add(ruler);
+  const target = box(0.22, 0.012, 0.03, COLORS.red); target.position.set(X(cx - cw - 0.16), Y(floor0 + cfg.targetCm / 100), 0.24); group.add(target);
+  // carrier
+  const carrier = new THREE.Group(); group.add(carrier);
+  const fl = box(2 * cw + 0.1, 0.06, 0.44, COLORS.wood); fl.position.set(0, -0.03, 0); carrier.add(fl);
+  const bk = box(2 * cw + 0.1, 0.5, 0.04, COLORS.woodDark); bk.position.set(0, 0.22, -0.23); carrier.add(bk);
+  const gate = box(0.04, 0.27, 0.4, COLORS.red); gate.geometry.translate(0, 0.135, 0); gate.position.set(cw + 0.03, 0, 0); carrier.add(gate);
+  const kicker = box(0.05, 0.2, 0.38, COLORS.effort); kicker.geometry.translate(0, 0.1, 0); carrier.add(kicker);
+  const pointer = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.08, 3), mat(COLORS.red)); pointer.rotation.z = Math.PI / 2; pointer.position.set(-cw - 0.09, 0, 0.24); carrier.add(pointer);
+  return {
+    top, X, Y,
+    update(v) {
+      carrier.position.set(X(cx), v.carrierY + (v.strain ?? 0), 0);
+      gate.rotation.z = -v.gateOpen * Math.PI / 2;
+      kicker.position.x = v.kickX; kicker.scale.y = Math.max(0.02, v.kickerUp ?? 0);
+    },
+  };
+}
+
+// --------------------------------------------------------------------- levers
+function leverMech(node, cfg, s, group, kind) {
+  const L = liftStation(node, cfg, group);
+  const { X, Y } = L, m = node.mech, g = node.geometry;
+  const px = X(m.pivotX), py = Y(m.pivotY);
+  const beamPivot = new THREE.Group(); beamPivot.position.set(px, py, ZM); group.add(beamPivot);
+  const ext = kind === 'seesaw' ? [-m.Le, m.Ll] : kind === 'wheelbarrow' ? [0, m.Le] : [0, m.Ll];
+  const beam = box(ext[1] - ext[0] + 0.12, 0.11, 0.12, 0xc9d3d1, { mat: { metalness: 0.4, roughness: 0.35 } });
+  beam.position.x = (ext[0] + ext[1]) / 2; beamPivot.add(beam);
+  // colored arm overlays: effort arm (teal) and load arm (amber)
+  const effortSpan = kind === 'seesaw' ? [-m.Le, 0] : [0, m.Le];
+  const loadSpan = [0, m.Ll];
+  const ea = box(Math.abs(effortSpan[1] - effortSpan[0]), 0.045, 0.13, COLORS.effort); ea.position.set((effortSpan[0] + effortSpan[1]) / 2, 0.07, 0.0); beamPivot.add(ea);
+  const la = box(loadSpan[1] - loadSpan[0], 0.045, 0.13, COLORS.load); la.position.set((loadSpan[0] + loadSpan[1]) / 2, kind === 'seesaw' ? 0.07 : -0.07, 0.0); beamPivot.add(la);
+  // holes every 25 cm
+  for (let x = ext[0]; x <= ext[1] + 1e-6; x += 0.25) { const hdot = cyl(0.014, 0.014, 0.012, 0x31423f, { seg: 10 }); hdot.rotation.x = Math.PI / 2; hdot.position.set(x, 0, 0.056); beamPivot.add(hdot); }
+  // fulcrum stand (purple)
+  const standH = py - Y(0);
+  const stand = cyl(0.03, 0.2, standH, COLORS.fulcrum, { seg: 3 }); stand.position.set(px, Y(standH / 2), ZM - 0.02); group.add(stand);
+  const axle = cyl(0.04, 0.04, 0.2, 0xffd166); axle.rotation.x = Math.PI / 2; axle.position.set(px, py, ZM); group.add(axle);
+  // link from the beam to the carrier
+  const link = rope(0x5a6b68, 0.015); group.add(link);
+  let extra = {};
+  if (kind === 'seesaw') {
+    const wt = cyl(0.14, 0.14, 0.2, COLORS.effort, { mat: { metalness: 0.3 } }); group.add(wt);
+    const label = flatLabel(`${cfg.effortWeight} N`, 0.1, { color: '#ffffff' }); wt.add(label); label.position.set(0, 0, 0.142);
+    const cord = rope(); group.add(cord);
+    const stop = box(0.3, 0.12, 0.3, 0x6b7f7b); group.add(stop);
+    const endY0 = py; // beam starts level
+    stop.position.set(px - m.Le, endY0 - m.effortDrop - 0.36 - 0.06, ZM);
+    extra = { wt, cord, stop };
+  } else if (kind === 'wheelbarrow') {
+    const winch = box(0.34, 0.24, 0.3, COLORS.effort); winch.position.set(px + m.Le, py + m.pull + 0.55, ZM); group.add(winch);
+    const drum = cyl(0.07, 0.07, 0.32, 0x31423f); drum.rotation.x = Math.PI / 2; drum.position.set(px + m.Le, py + m.pull + 0.4, ZM); group.add(drum);
+    const lbl = flatLabel(`${cfg.winchForce} N winch`, 0.08, { color: '#ffffff' }); lbl.position.set(0, 0.04, 0.155); winch.add(lbl);
+    const cord = rope(); group.add(cord);
+    extra = { cord, drum };
+  } else {
+    const housing = cyl(0.07, 0.07, 0.3, COLORS.effort); group.add(housing);
+    const rod = cyl(0.03, 0.03, 1, 0xc9d3d1, { mat: { metalness: 0.6 } }); group.add(rod);
+    const lbl = flatLabel(`${cfg.pistonForce} N piston`, 0.07, { color: '#163b39', bg: '#fff6dc' }); group.add(lbl);
+    extra = { housing, rod, lbl };
+  }
+  return {
+    update(node) {
+      const v = node.visual; L.update(v);
+      const th = v.theta ?? 0;
+      beamPivot.rotation.z = th;
+      const cs = Math.cos(th), sn = Math.sin(th);
+      const lx = px + m.Ll * cs, ly = py + m.Ll * sn;
+      setRope(link, lx, ly, ZM, lx, v.carrierY + 0.48, -0.22);
+      if (kind === 'seesaw') {
+        const ex = px - m.Le * cs, ey = py - m.Le * sn;
+        extra.wt.position.set(ex, ey - 0.36, ZM);
+        setRope(extra.cord, ex, ey, ZM, ex, ey - 0.28, ZM);
+      } else if (kind === 'wheelbarrow') {
+        const ex = px + m.Le * cs, ey = py + m.Le * sn;
+        setRope(extra.cord, ex, ey, ZM, ex, py + m.pull + 0.4, ZM);
+        extra.drum.rotation.y = (v.rope ?? 0) * 12;
+      } else {
+        const ex = px + m.Le * cs, ey = py + m.Le * sn, base = Y(0.15);
+        extra.housing.position.set(px + m.Le, base, ZM);
+        setRope(extra.rod, px + m.Le, base + 0.15, ZM, ex, ey - 0.04, ZM);
+        extra.rod.scale.x = extra.rod.scale.z = 0.03;
+        extra.lbl.position.set(px + m.Le, base + 0.3, ZM + 0.1);
+      }
+    },
+  };
+}
+
+// -------------------------------------------------------------------- pulleys
+function pulleyMech(node, cfg, s, group, kind) {
+  const L = liftStation(node, cfg, group);
+  const { X, Y } = L, g = node.geometry;
+  const n = kind === 'elevator' ? cfg.strands : s.strands;
+  const yTop = Y(L.top + 0.35), xC = X(g.cx), zP = -0.3;
+  const gantry = box(2.0, 0.1, 0.12, COLORS.woodDark); gantry.position.set(xC - 0.5, yTop + 0.12, zP); group.add(gantry);
+  for (const xx of [xC - 1.45, xC + 0.45]) { const post = box(0.1, yTop + 0.12 - Y(0), 0.1, COLORS.woodDark); post.position.set(xx, (yTop + 0.12 + Y(0)) / 2, zP - 0.1); group.add(post); }
+  const sheaves = Math.ceil(n / 2);
+  const fixed = new THREE.Group(); fixed.position.set(xC, yTop - 0.05, zP); group.add(fixed);
+  const moving = new THREE.Group(); group.add(moving);
+  const blockW = 0.08 + 0.07 * Math.max(1, n);
+  const fb = box(blockW, 0.14, 0.1, COLORS.fulcrum); fixed.add(fb);
+  const mb = box(blockW, 0.14, 0.1, COLORS.load); moving.add(mb);
+  for (let i = 0; i < sheaves; i++) { const w = cyl(0.06, 0.06, 0.03, 0xffd166); w.rotation.x = Math.PI / 2; w.position.set((i - (sheaves - 1) / 2) * 0.07, 0, 0.065); fixed.add(w); }
+  const strands = Array.from({ length: n }, () => { const r = rope(0xe8d9b0, 0.01); group.add(r); return r; });
+  const nums = strands.map((_, i) => { const l = flatLabel(String(i + 1), 0.07, { bg: '#ffffff', color: '#176b61', size: 48 }); group.add(l); return l; });
+  // effort side: rope over a top pulley at the left, down to the effort
+  const topP = cyl(0.08, 0.08, 0.04, 0xffd166); topP.rotation.x = Math.PI / 2; topP.position.set(xC - 1.2, yTop, zP); group.add(topP);
+  const effRope = rope(0xe8d9b0, 0.011); group.add(effRope);
+  const across = rope(0xe8d9b0, 0.011); group.add(across);
+  let eff;
+  if (kind === 'tackle') {
+    eff = cyl(0.12, 0.12, 0.2, COLORS.effort, { mat: { metalness: 0.3 } });
+    const lbl = flatLabel(`${cfg.effortWeight} N`, 0.09, { color: '#ffffff' }); lbl.position.z = 0.122; eff.add(lbl);
+  } else if (kind === 'elevator') {
+    eff = new THREE.Group();
+    const bucket = cyl(0.15, 0.12, 0.24, 0x8a9a97, { mat: { metalness: 0.5 } }); eff.add(bucket);
+    for (let i = 0; i < s.bags; i++) { const b = box(0.1, 0.05, 0.08, 0xb88b4a, { radius: 0.02 }); b.position.set(((i % 3) - 1) * 0.08, 0.14 + Math.floor(i / 3) * 0.055, ((i % 2) - 0.5) * 0.05); eff.add(b); }
+    const gov = cyl(0.12, 0.12, 0.05, 0xffd166); gov.rotation.x = Math.PI / 2; gov.position.set(xC + 0.33, yTop - 0.25, zP); group.add(gov);
+    const gl = flatLabel('1 m/s Brake', 0.07, { bg: '#fff6dc', color: '#7a2f1c', size: 44 }); gl.position.set(xC + 0.33, yTop - 0.42, zP + 0.05); group.add(gl);
+    eff.userData.gov = gov;
+  } else {
+    eff = new THREE.Group();
+    const motor = box(0.32, 0.26, 0.3, COLORS.effort); eff.add(motor);
+    const drum = cyl(0.08, 0.08, 0.34, 0x31423f); drum.rotation.x = Math.PI / 2; drum.position.set(0, 0.2, 0); eff.add(drum);
+    const lbl = flatLabel(`${cfg.motorForce} N motor`, 0.08, { color: '#ffffff' }); lbl.position.set(0, -0.02, 0.155); eff.add(lbl);
+    eff.userData.drum = drum;
+  }
+  group.add(eff);
+  const effStartY = kind === 'hoist' ? Y(0.13) : Y(0.3) + (kind === 'tackle' ? cfg.effortDrop / 100 : n * cfg.targetCm / 100) + 0.15;
+  return {
+    update(node) {
+      const v = node.visual; L.update(v);
+      const mbY = v.carrierY + 0.62;
+      moving.position.set(xC, mbY, zP);
+      for (let i = 0; i < n; i++) {
+        const x = xC + (i - (n - 1) / 2) * Math.min(0.07, blockW / n);
+        setRope(strands[i], x, yTop - 0.1, zP + 0.07, x, mbY + 0.06, zP + 0.07);
+        nums[i].position.set(x, (yTop + mbY) / 2 + (i % 2 ? 0.1 : -0.1), zP + 0.12);
+      }
+      setRope(across, xC - blockW / 2, yTop - 0.05, zP, xC - 1.2, yTop + 0.08, zP);
+      const ex = xC - 1.2 - 0.08;
+      if (kind === 'hoist') {
+        eff.position.set(ex, Y(0.13), zP);
+        setRope(effRope, ex, yTop, zP, ex, Y(0.33), zP);
+        eff.userData.drum.rotation.y = (v.reeled ?? 0) * 10;
+      } else {
+        const ey = effStartY - (v.weightDrop ?? 0);
+        eff.position.set(ex, ey, zP);
+        setRope(effRope, ex, yTop, zP, ex, ey + 0.12, zP);
+        if (eff.userData.gov) { eff.userData.gov.rotation.z -= (v.speed ?? 0) * 0.3; eff.userData.gov.material = mat(v.tripped ? COLORS.red : 0xffd166); }
+      }
+    },
+  };
+}
+
+// ----------------------------------------------------------------- rack lifts
+function rackMech(node, cfg, s, group, compound) {
+  const L = liftStation(node, cfg, group);
+  const { X, Y } = L, g = node.geometry, m = node.mech;
+  const rackLen = m.rackLimitCm / 100;
+  const rack = new THREE.Group(); group.add(rack);
+  const bar = box(0.06, rackLen, 0.06, 0x9aa7a5, { mat: { metalness: 0.5 } }); bar.position.set(0, rackLen / 2, 0); rack.add(bar);
+  for (let y = 0.02; y < rackLen; y += 0.035) { const t = box(0.03, 0.016, 0.06, 0x7d8a88, { radius: 0.004, shadow: false }); t.position.set(-0.04, y, 0); rack.add(t); }
+  const rackX = X(g.cx - g.cw - 0.04);
+  // the pinion travel per turn is a given number; draw a pinion with matching size
+  const rP = cfg.pinionTravel / 100 / (2 * Math.PI);
+  const pinion = gearMesh(10, 2 * rP / 10, COLORS.load, 0.07);
+  const pinY = Y(g.floor0) + rackLen, pinX = rackX - 0.04 - rP;
+  pinion.position.set(pinX, pinY, -0.3); group.add(pinion);
+  const gears = [];
+  const mk = (teeth, color, x, y, z) => { const gm = gearMesh(teeth, GM, color); gm.position.set(x, y, z); group.add(gm); return gm; };
+  // driven gear B shares the pinion's shaft
+  const B = mk(s.drivenB, COLORS.gearB, pinX, pinY, -0.4);
+  const rA = GM * s.driverA / 2, rB = GM * s.drivenB / 2;
+  const A = mk(s.driverA, COLORS.gear, pinX - (rA + rB), pinY, -0.4);
+  gears.push(A, B);
+  let C = null, D = null;
+  if (compound) {
+    // A drives B; C on B's shaft drives D; D shares the pinion's shaft
+    const rC = GM * s.driverC / 2, rD = GM * s.drivenD / 2;
+    D = B; D.geometry = gearMesh(s.drivenD, GM, COLORS.gearB).geometry; D.position.set(pinX, pinY, -0.4);
+    const bx = pinX - (rC + rD), by = pinY;
+    C = mk(s.driverC, COLORS.gear, bx, by, -0.52);
+    const Bc = mk(s.drivenB, COLORS.gearB, bx, by, -0.4);
+    A.position.set(bx, by + rA + GM * s.drivenB / 2, -0.4);
+    gears.length = 0; gears.push(A, Bc, C, D);
+    const shaft = cyl(0.015, 0.015, 0.2, 0x31423f); shaft.rotation.x = Math.PI / 2; shaft.position.set(bx, by, -0.46); group.add(shaft);
+  }
+  const motor = box(0.22, 0.22, 0.18, COLORS.effort); motor.position.set(A.position.x, A.position.y, -0.6); group.add(motor);
+  const ml = flatLabel(`Motor: ${cfg.motorTurns} turns`, 0.07, { bg: '#fff6dc', color: '#163b39', size: 44 }); ml.position.set(A.position.x, A.position.y + Math.max(rA, 0.12) + 0.1, -0.25); group.add(ml);
+  return {
+    update(node) {
+      const v = node.visual; L.update(v);
+      rack.position.set(rackX, v.carrierY, -0.3);
+      const t = v.motorTurns ?? 0, TAU = Math.PI * 2;
+      if (compound) {
+        const b = t * s.driverA / s.drivenB, d = b * s.driverC / s.drivenD;
+        gears[0].rotation.z = t * TAU; gears[1].rotation.z = -b * TAU; gears[2].rotation.z = -b * TAU; gears[3].rotation.z = d * TAU; pinion.rotation.z = d * TAU;
+      } else {
+        const b = t * s.driverA / s.drivenB;
+        gears[0].rotation.z = t * TAU; gears[1].rotation.z = -b * TAU; pinion.rotation.z = -b * TAU;
+      }
+      motor.position.x = gears[0].position.x + (v.strain ?? 0) * 4;
+    },
+  };
+}
+
+// --------------------------------------------------------------- hole aligner
+function holesMech(node, cfg, s, group) {
+  const g = node.geometry, { ox, oy } = g, X = (x) => ox + x, Y = (y) => oy + y;
+  const xt = X(HOLES.xt);
+  const zA = g.rhoA, zB = -g.rhoB;
+  const plateA = holePlate(g.rhoA + HOLES.holeR + 0.05, g.rhoA, HOLES.holeR, 0x9fd6c9);
+  const plateB = holePlate(g.rhoB + HOLES.holeR + 0.05, g.rhoB, HOLES.holeR, 0xf3c98b, Math.max(0, g.rhoB - HOLES.holeR - 0.08));
+  const pA = new THREE.Group(); pA.position.set(xt, Y(HOLES.y1 - 0.03), zA); pA.add(plateA); group.add(pA);
+  const pB = new THREE.Group(); pB.position.set(xt, Y(g.y2 - 0.03), zB); pB.add(plateB); group.add(pB);
+  if (g.rhoB > HOLES.holeR + 0.12) { for (let k = 0; k < 4; k++) { const sp = box(g.rhoB - HOLES.holeR - 0.08, 0.02, 0.04, 0xd9a35a); sp.position.set((g.rhoB - HOLES.holeR - 0.08) / 2, 0.015, 0); const holder = new THREE.Group(); holder.rotation.y = k * Math.PI / 2; holder.add(sp); pB.add(holder); } }
+  const yG = Y(3.0);
+  const gA = gearMesh(s.driverA, HOLES.module, COLORS.gear, 0.05); gA.rotation.x = -Math.PI / 2;
+  const gB = gearMesh(s.drivenB, HOLES.module, COLORS.gearB, 0.05); gB.rotation.x = -Math.PI / 2;
+  const hA = new THREE.Group(); hA.position.set(xt, yG, zA); hA.add(gA); group.add(hA);
+  const hB = new THREE.Group(); hB.position.set(xt, yG, zB); hB.add(gB); group.add(hB);
+  for (const [z, y0] of [[zA, HOLES.y1], [zB, g.y2]]) { const sh = cyl(0.02, 0.02, yG - Y(y0), 0x31423f); sh.position.set(xt, (yG + Y(y0)) / 2, z); group.add(sh); }
+  const motor = box(0.22, 0.2, 0.22, COLORS.effort); motor.position.set(xt, yG + 0.16, zA); group.add(motor);
+  const ml = flatLabel(`Motor: ${cfg.motorTurns} turns`, 0.08, { bg: '#fff6dc', color: '#163b39', size: 44 }); ml.position.set(xt + 0.45, yG + 0.3, 0.2); group.add(ml);
+  const tubeTop = flatLabel('Tube', 0.07, { bg: '#ffffff', size: 40 }); tubeTop.position.set(xt + 0.3, Y(2.55), 0.15); group.add(tubeTop);
+  // hole markers so students can watch each hole travel
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(HOLES.holeR, 0.012, 6, 24), mat(COLORS.effort)); ringA.rotation.x = Math.PI / 2; ringA.position.set(g.rhoA, 0.035, 0); plateA.add(ringA);
+  const ringB = new THREE.Mesh(new THREE.TorusGeometry(HOLES.holeR, 0.012, 6, 24), mat(COLORS.load)); ringB.rotation.x = Math.PI / 2; ringB.position.set(g.rhoB, 0.035, 0); plateB.add(ringB);
+  return {
+    update(node) {
+      const v = node.visual;
+      // hole A points toward the tube (direction -z from A) when its offset is 0
+      pA.rotation.y = Math.PI / 2 + (v.angleA ?? 0);
+      pB.rotation.y = -Math.PI / 2 - (v.angleB ?? 0);
+      hA.rotation.y = (v.turnsA ?? 0) * Math.PI * 2;
+      hB.rotation.y = -(v.turnsA ?? 0) * Math.PI * 2 * s.driverA / s.drivenB;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- sorting wheel
+function wheelMech(node, cfg, s, group) {
+  const g = node.geometry, { ox, oy } = g, X = (x) => ox + x, Y = (y) => oy + y;
+  const cxw = X(WHEEL.cx), cyw = Y(WHEEL.cy);
+  const wheelG = new THREE.Group(); wheelG.position.set(cxw, cyw, 0); group.add(wheelG);
+  for (let k = 0; k < 6; k++) { const sp = box(0.05, WHEEL.rim * 2 - 0.04, 0.04, 0xe0b867); sp.rotation.z = k * Math.PI / 6; sp.position.z = -0.24; wheelG.add(sp); }
+  const hub = cyl(0.08, 0.08, 0.1, 0xffd166); hub.rotation.x = Math.PI / 2; hub.position.z = -0.24; wheelG.add(hub);
+  const rimRing = new THREE.Mesh(new THREE.TorusGeometry(WHEEL.rim, 0.025, 8, 64), mat(COLORS.load)); rimRing.position.z = -0.21; wheelG.add(rimRing);
+  // pocket cup
+  const cupMat = COLORS.effort;
+  const cupFloor = box(0.34, 0.04, 0.42, cupMat); cupFloor.position.set(0, 0.4, 0); wheelG.add(cupFloor);
+  for (const sx of [-0.155, 0.155]) { const w = box(0.04, 0.38, 0.42, cupMat); w.position.set(sx, 0.58, 0); wheelG.add(w); }
+  const cupBack = box(0.34, 0.38, 0.03, 0x14564d); cupBack.position.set(0, 0.58, -0.21); wheelG.add(cupBack);
+  // fraction ticks on the wheel face (eighths), fixed to the frame so students can read the stop
+  const face = new THREE.Group(); face.position.set(cxw, cyw, -0.2); group.add(face);
+  for (let k = 0; k < 24; k++) {
+    const a = k / 24 * Math.PI * 2, big = k % 3 === 0;
+    const t = box(0.016, big ? 0.12 : 0.06, 0.01, COLORS.ink); t.position.set((WHEEL.shroud + 0.1) * Math.sin(a), (WHEEL.shroud + 0.1) * Math.cos(a), 0); t.rotation.z = -a; face.add(t);
+  }
+  for (const [frac, txt] of [[0, '0'], [0.25, '¼'], [0.5, '½'], [0.75, '¾']]) { const l = flatLabel(txt, 0.12, { size: 64 }); const a = frac * Math.PI * 2; l.position.set((WHEEL.shroud + 0.26) * Math.sin(a), (WHEEL.shroud + 0.26) * Math.cos(a), 0); face.add(l); }
+  const ex = cfg.exitTurns * Math.PI * 2;
+  const exitSign = flatLabel(`Exit: ${fractionText(cfg.exitTurns)} turn`, 0.1, { bg: '#fff6dc', color: '#7a2f1c', size: 52 });
+  exitSign.position.set(cxw + (WHEEL.shroud + 0.55) * Math.sin(ex), cyw + (WHEEL.shroud + 0.55) * Math.cos(ex), 0.3); group.add(exitSign);
+  // gears behind: wheel gear B on the wheel's shaft, crank gear A to the left
+  const rA = GM * 1.6 * s.driverA / 2, rB = GM * 1.6 * s.drivenB / 2;
+  const gB = gearMesh(s.drivenB, GM * 1.6, COLORS.gearB); gB.position.set(cxw, cyw, -0.4); group.add(gB);
+  const ax = cxw - (rA + rB) * Math.cos(0.5), ay = cyw + (rA + rB) * Math.sin(0.5);
+  const gA = gearMesh(s.driverA, GM * 1.6, COLORS.gear); gA.position.set(ax, ay, -0.4); group.add(gA);
+  const crank = new THREE.Group(); crank.position.set(ax, ay, -0.3); group.add(crank);
+  const arm = box(Math.max(0.2, rA + 0.08), 0.05, 0.04, COLORS.effort); arm.position.x = Math.max(0.2, rA + 0.08) / 2; crank.add(arm);
+  const knob = cyl(0.035, 0.035, 0.14, COLORS.red); knob.rotation.x = Math.PI / 2; knob.position.set(Math.max(0.2, rA + 0.08), 0, 0.08); crank.add(knob);
+  const cl = flatLabel(`Crank: ${cfg.crankTurns} turn${cfg.crankTurns > 1 ? 's' : ''}`, 0.08, { bg: '#fff6dc', size: 44 }); cl.position.set(ax - 0.1, ay + rA + 0.22, -0.1); group.add(cl);
+  const post = box(0.12, cyw - Y(0), 0.12, COLORS.woodDark); post.position.set(cxw, (cyw + Y(0)) / 2, -0.55); group.add(post);
+  return {
+    update(node) {
+      const v = node.visual;
+      wheelG.rotation.z = -(v.wheelAngle ?? 0);
+      gB.rotation.z = -(v.wheelAngle ?? 0);
+      gA.rotation.z = (v.crankTurns ?? 0) * Math.PI * 2;
+      crank.rotation.z = gA.rotation.z;
+    },
+  };
+}
+
+export function buildMachineVisual(node, cfg, settings) {
+  const group = new THREE.Group();
+  let ctl;
+  switch (node.type) {
+    case 'seesaw': case 'wheelbarrow': case 'flipper': ctl = leverMech(node, cfg, settings, group, node.type); break;
+    case 'tackle': case 'elevator': case 'hoist': ctl = pulleyMech(node, cfg, settings, group, node.type); break;
+    case 'rack': ctl = rackMech(node, cfg, settings, group, false); break;
+    case 'rack2': ctl = rackMech(node, cfg, settings, group, true); break;
+    case 'holes': ctl = holesMech(node, cfg, settings, group); break;
+    case 'wheel': ctl = wheelMech(node, cfg, settings, group); break;
+    default: ctl = { update() {} };
+  }
+  group.userData.nodeIndex = node.index;
+  group.traverse((o) => { o.userData.nodeIndex = node.index; });
+  return { group, update: (n) => ctl.update(n) };
+}

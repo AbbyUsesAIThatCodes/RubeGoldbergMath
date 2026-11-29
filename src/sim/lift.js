@@ -36,22 +36,22 @@ export function createLiftNode({ ox, oy, cx, targetCm, drive, kickDelay = null, 
   const add = (ax, ay, bx, by, opts = {}) => { const [a1, a2] = W(ax, ay), [b1, b2] = W(bx, by); const s = segment(a1, a2, b1, b2, opts); cols.push(s); return s; };
 
   // feed shelf into the carrier
-  add(g.inX, g.inY - 0.03, cx - cw - 0.04, floor0 - 0.03 + 0.005, { thick: 0.03, friction: 0.7 });
+  add(g.inX, g.inY - 0.03, cx - cw - 0.04, floor0 - 0.03 + 0.005, { thick: 0.03, friction: 0.7, style: 'ramp' });
   // pit floor (ground)
-  add(cx - cw - 0.6, -0.03, g.xw, -0.03, { thick: 0.03, tag: 'ground', restitution: 0.35 });
+  add(cx - cw - 0.6, -0.03, g.xw, -0.03, { thick: 0.03, tag: 'ground', restitution: 0.35, style: 'hidden' });
   // doorway wall below the slot, sill and outgoing chute
-  add(g.xw, 0, g.xw, g.S, { thick: 0.03, restitution: 0.15 });
-  add(g.xw, g.S - 0.03, g.xw + 0.3, g.S - 0.035, { thick: 0.03, friction: 0.7 });
-  add(g.xw + 0.3, g.S - 0.035, g.xOut, g.yOut - 0.03, { thick: 0.03, friction: 0.7 });
+  add(g.xw, 0, g.xw, g.S, { thick: 0.03, restitution: 0.15, style: 'hidden' });
+  add(g.xw, g.S - 0.03, g.xw + 0.3, g.S - 0.035, { thick: 0.03, friction: 0.7, style: 'sill' });
+  add(g.xw + 0.3, g.S - 0.035, g.xOut, g.yOut - 0.03, { thick: 0.03, friction: 0.7, style: 'ramp' });
   // wall above the slot and the slot ceiling
-  add(g.xw, g.S + g.h, g.xw, g.S + g.h + 1.4, { thick: 0.03, restitution: 0.15 });
-  add(g.xw, g.S + g.h + 0.03, g.xw + 0.3, g.S + g.h + 0.03, { thick: 0.03, restitution: 0.15 });
+  add(g.xw, g.S + g.h, g.xw, g.S + g.h + 1.4, { thick: 0.03, restitution: 0.15, style: 'hidden' });
+  add(g.xw, g.S + g.h + 0.03, g.xw + 0.3, g.S + g.h + 0.03, { thick: 0.03, restitution: 0.15, style: 'hidden' });
 
   const carrier = { x: ox + cx, y: oy + floor0, angle: 0, vx: 0, vy: 0, omega: 0 };
   const kickF = { x: ox + cx - cw, y: oy + floor0, angle: 0, vx: 0, vy: 0, omega: 0 };
-  const floor = segment(-cw - 0.04, -0.03, cw + 0.04, -0.03, { frame: carrier, thick: 0.03, friction: 0.8, restitution: 0.1 });
-  const gate = segment(cw + 0.03, 0, cw + 0.03, 0.27, { frame: carrier, thick: 0.025, restitution: 0.2 });
-  const kicker = segment(0, 0.005, 0, 0.21, { frame: kickF, thick: 0.025, enabled: false, restitution: 0.05, friction: 0.2 });
+  const floor = segment(-cw - 0.04, -0.03, cw + 0.04, -0.03, { frame: carrier, thick: 0.03, friction: 0.8, restitution: 0.1, style: 'hidden' });
+  const gate = segment(cw + 0.03, 0, cw + 0.03, 0.27, { frame: carrier, thick: 0.025, restitution: 0.2, style: 'hidden' });
+  const kicker = segment(0, 0.005, 0, 0.21, { frame: kickF, thick: 0.025, enabled: false, restitution: 0.05, friction: 0.2, style: 'hidden' });
   cols.push(floor, gate, kicker);
 
   const node = {

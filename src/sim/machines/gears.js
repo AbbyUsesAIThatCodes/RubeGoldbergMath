@@ -171,13 +171,13 @@ export const holes = {
     const cols = [];
     const add = (ax, ay, bx, by, o = {}) => { const c = segment(ox + ax, oy + ay, ox + bx, oy + by, { thick: 0.02, ...o }); cols.push(c); return c; };
     const wl = xt - 0.155, wr = xt + 0.155;
-    add(0, 2.3 - 0.03, wl, 2.16, { thick: 0.03, friction: 0.7 });       // feed
-    add(wl, 0.5, wl, 2.12);                                              // tube left wall
-    add(wr, 0.8, wr, 2.75);                                              // tube right wall (opening below)
-    add(wl, 0.56, wr + 0.18, 0.42, { thick: 0.03, restitution: 0.15 });  // bottom ramp
-    add(wr + 0.18, 0.42 - 0.005, 2.9, 0.27, { thick: 0.03, friction: 0.7 }); // out chute
+    add(0, 2.3 - 0.03, wl, 2.16, { thick: 0.03, friction: 0.7, style: 'ramp' });       // feed
+    add(wl, 0.5, wl, 2.12, { style: 'glass' });                                              // tube left wall
+    add(wr, 0.8, wr, 2.75, { style: 'glass' });                                              // tube right wall (opening below)
+    add(wl, 0.56, wr + 0.18, 0.42, { thick: 0.03, restitution: 0.15, style: 'ramp' });  // bottom ramp
+    add(wr + 0.18, 0.42 - 0.005, 2.9, 0.27, { thick: 0.03, friction: 0.7, style: 'ramp' }); // out chute
     const supportFrame = { x: ox + xt, y: oy + y1, angle: 0, vx: 0, vy: 0, omega: 0 };
-    const support = segment(-0.06, 0, 0.06, 0, { frame: supportFrame, thick: 0.02, friction: 0.3, restitution: 0 });
+    const support = segment(-0.06, 0, 0.06, 0, { frame: supportFrame, thick: 0.02, friction: 0.3, restitution: 0, style: 'hidden' });
     cols.push(support);
     let turns = 0, t = 0, phase = 'idle', settle = 0, passed = false, through = false, lastS = null, endTimer = 0;
     const supportHeight = (rho, ang, y) => {
@@ -284,9 +284,9 @@ export const wheel = {
     const add = (ax, ay, bx, by, o = {}) => { const c = segment(ox + ax, oy + ay, ox + bx, oy + by, { thick: 0.02, ...o }); cols.push(c); return c; };
     const P = (ang, rad) => [cx + rad * Math.sin(ang), cy + rad * Math.cos(ang)];
     // feed and hopper (above the spinning pocket)
-    add(0, 3.25 - 0.03, cx - 0.36, 3.05, { thick: 0.03, friction: 0.7 });
-    add(cx - 0.36, 3.05, cx - 0.17, 2.85);
-    add(cx + 0.42, 3.3, cx + 0.17, 2.85);
+    add(0, 3.25 - 0.03, cx - 0.36, 3.05, { thick: 0.03, friction: 0.7, style: 'ramp' });
+    add(cx - 0.36, 3.05, cx - 0.17, 2.85, { style: 'ramp' });
+    add(cx + 0.42, 3.3, cx + 0.17, 2.85, { style: 'ramp' });
     // shroud around the lower part of the wheel, with a door at the exit
     const half = WHEEL.open / 2 / shroud + 0.04;
     const a0 = (60 / 360) * TAU, a1 = (300 / 360) * TAU;
@@ -294,31 +294,31 @@ export const wheel = {
       const n = Math.max(2, Math.ceil((to - from) / 0.12));
       for (let i = 0; i < n; i++) {
         const p = P(from + (to - from) * i / n, shroud), q = P(from + (to - from) * (i + 1) / n, shroud);
-        add(p[0], p[1], q[0], q[1], { friction: 0.15, restitution: 0.1 });
+        add(p[0], p[1], q[0], q[1], { friction: 0.15, restitution: 0.1, style: 'shroud' });
       }
     };
     arc(a0, exitAng - half);
     arc(exitAng + half, a1);
     const gL = P(exitAng - half, shroud), gR = P(exitAng + half, shroud);
-    const door = add(gL[0], gL[1], gR[0], gR[1], { friction: 0.15, restitution: 0.1 });
+    const door = add(gL[0], gL[1], gR[0], gR[1], { friction: 0.15, restitution: 0.1, style: 'door' });
     // exit chute: two short side walls then a ramp to the output
     const dir = [Math.sin(exitAng), Math.cos(exitAng)];
     const sideA = P(exitAng - half, shroud), sideB = P(exitAng + half, shroud);
     const ext = 0.32;
-    add(sideA[0], sideA[1], sideA[0] + dir[0] * ext, sideA[1] + dir[1] * ext);
-    add(sideB[0], sideB[1], sideB[0] + dir[0] * ext, sideB[1] + dir[1] * ext);
+    add(sideA[0], sideA[1], sideA[0] + dir[0] * ext, sideA[1] + dir[1] * ext, { style: 'ramp' });
+    add(sideB[0], sideB[1], sideB[0] + dir[0] * ext, sideB[1] + dir[1] * ext, { style: 'ramp' });
     const mouth = [cx + (shroud + ext) * dir[0], cy + (shroud + ext) * dir[1]];
     const outX = 3.1, outY = 0.25;
     const startX = Math.min(mouth[0] - 0.35, cx + 0.2);
     const startY = Math.min(mouth[1] - 0.25, cy - 1.0);
-    add(startX, startY, outX, outY, { thick: 0.03, friction: 0.7 });
-    add(startX, startY, startX - 0.02, startY + 0.5);
+    add(startX, startY, outX, outY, { thick: 0.03, friction: 0.7, style: 'ramp' });
+    add(startX, startY, startX - 0.02, startY + 0.5, { style: 'post' });
     // wheel pocket (rotates with the wheel)
     const wf = { x: ox + cx, y: oy + cy, angle: 0, vx: 0, vy: 0, omega: 0 };
     const pk = [
-      segment(-0.16, 0.4, 0.16, 0.4, { frame: wf, thick: 0.02, friction: 0.4 }),
-      segment(-0.155, 0.4, -0.155, 0.76, { frame: wf, thick: 0.02, friction: 0.2 }),
-      segment(0.155, 0.4, 0.155, 0.76, { frame: wf, thick: 0.02, friction: 0.2 }),
+      segment(-0.16, 0.4, 0.16, 0.4, { frame: wf, thick: 0.02, friction: 0.4, style: 'hidden' }),
+      segment(-0.155, 0.4, -0.155, 0.76, { frame: wf, thick: 0.02, friction: 0.2, style: 'hidden' }),
+      segment(0.155, 0.4, 0.155, 0.76, { frame: wf, thick: 0.02, friction: 0.2, style: 'hidden' }),
     ];
     cols.push(...pk);
     let turnsIn = 0, t = 0, endTimer = 0, settle = 0;

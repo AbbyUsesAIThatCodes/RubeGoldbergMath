@@ -1,0 +1,55 @@
+name: Publish Locally Verified Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_build_id:
+        description: Exact build ID from deployment/payload.json
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'AbbyUsesAIThatCodes/RubeGoldbergMath' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            site
+            deployment
+      - name: Verify The Locally Tested Payload
+        run: node deployment/verify.mjs
+        env:
+          EXPECTED_BUILD_ID: ${{ inputs.expected_build_id }}
+      - name: Read Existing Pages Configuration
+        uses: actions/configure-pages@v5
+      - name: Upload One Small Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+          retention-days: 1
+      - name: Publish The Identified Runtime
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Record The Published Identity
+        env:
+          BUILD_ID: ${{ inputs.expected_build_id }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: echo "Published $BUILD_ID to $PAGE_URL" >> "$GITHUB_STEP_SUMMARY"

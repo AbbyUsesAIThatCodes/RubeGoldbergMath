@@ -13,7 +13,7 @@ export function layoutLevel(level, configs, cargoId) {
     const m = MACHINES[type];
     const s = configs[i].answer ?? Object.fromEntries(m.variables(configs[i]).map((v) => [v.key, v.options[0]]));
     const n = m.build(configs[i], s, cargo, 0, 0);
-    return { inX: n.input.x, inY: n.input.y, outX: n.output.x, outY: n.output.y, width: m.width };
+    return { inX: n.input.x, inY: n.input.y, outX: n.output.x, outY: n.output.y, width: Math.max(m.width, n.output.x) };
   });
   const placed = [];
   let prevOut = { x: 0, y: 0 }, prevRight = -Infinity;
@@ -35,7 +35,8 @@ export function layoutLevel(level, configs, cargoId) {
   for (const p of placed) p.oy += shift;
   goal.y += shift;
   const first = placed[0];
-  const start = { x: first.ox + first.inX - 1.6, y: first.oy + first.inY + 1.6 * 0.2 };
+  const startX = first.ox - 1.1, run = first.ox + first.inX - startX;
+  const start = { x: startX, y: first.oy + first.inY + Math.max(0.3, run * 0.16) };
   const right = goal.x + 1.4;
   return { nodes: placed, goal, start, left: start.x - 0.6, right, top: Math.max(...placed.map((p) => p.oy + 3.6), start.y + 1) };
 }

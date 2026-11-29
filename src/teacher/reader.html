@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Great Contraption · Teacher Log Reader</title>
+<style>
+:root{font-family:'Comic Sans MS','Comic Sans','Comic Neue',cursive;color:#163b39;background:#e4ecdf}
+body{margin:0;padding:24px}
+main{max-width:1300px;margin:auto;background:#fffcf0;border-radius:20px;padding:20px 26px;box-shadow:0 8px 28px #153b3022}
+h1{margin:0 0 4px}
+.lede{margin:0 0 14px}
+#drop{border:3px dashed #9bb5aa;border-radius:16px;padding:20px;text-align:center;background:#f4f8f1;margin-bottom:14px}
+#drop.over{background:#e2f1dc;border-color:#1f8a7d}
+button,label.btn{font:inherit;font-weight:700;border:1px solid #244d4540;border-radius:12px;background:#fffdf1;padding:8px 13px;cursor:pointer}
+label.btn{display:inline-block;background:#163b39;color:#fffceb}
+#files{display:none}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid #dde6da;padding:7px 8px;text-align:left;vertical-align:top}
+th{background:#eef6f1;position:sticky;top:0}
+.pill{display:inline-block;border-radius:10px;padding:2px 8px;font-weight:700;font-size:13px}
+.good{background:#d7f0d5;color:#1f6b2b}.bad{background:#fadcd5;color:#922b1b}.warn{background:#fff1c2;color:#7a5a06}
+.flag{margin-top:4px;font-size:12px;border-radius:8px;padding:2px 6px}
+.muted{color:#7a8a84}
+.mono{font-family:Consolas,monospace}
+dialog{border-radius:18px;border:1px solid #98aa8d;max-width:900px;width:calc(100% - 40px);max-height:85vh}
+.tl td{font-size:13px}
+.tl tr.t-run td,.tl tr.t-level-complete td{background:#eef6f1}
+.tl tr.t-hint td{background:#fff6d8}
+.actions{display:flex;gap:8px;margin:10px 0}
+.fine{font-size:12px;color:#55665f}
+</style>
+</head>
+<body>
+<main>
+  <h1>Teacher Log Reader</h1>
+  <p class="lede">Open the <b>.gclog</b> files your students downloaded from The Great Contraption. Nothing leaves this computer: the files are checked right here in your browser.</p>
+  <div id="drop">Drag log files here, or <label class="btn" for="files">Choose Log Files</label><input type="file" id="files" accept=".gclog,.txt" multiple></div>
+  <div class="actions"><button id="csv" disabled>Download Summary (CSV)</button><button id="clear">Clear</button></div>
+  <div id="table"></div>
+  <p class="fine"><b>Verified</b> means the file has not been edited since the game saved it and its event chain is complete. <b>Same session ID</b> means two files came from the same browser session, so one may be a copy. Each student's puzzle numbers come from their own session ID, so copied answers will not work for another student. The seal stops casual editing; a determined person who studies the game's source code could still forge a file.</p>
+</main>
+<dialog id="timeline"><h2 id="timeline-title"></h2><div id="timeline-body"></div><button id="close-timeline">Close</button></dialog>
+<script>/*READER_BUNDLE*/</script>
+</body>
+</html>
