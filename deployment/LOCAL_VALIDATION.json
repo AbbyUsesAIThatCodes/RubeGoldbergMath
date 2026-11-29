@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "status": "passed",
-  "buildId": "0.1.0_Unassigned_release_build-006_20261129T201251Z_g50982ccbbfa5_web",
-  "runtimeRevision": "50982ccbbfa50bdc62fbcb7d1972457913bdeb03",
-  "validatedAtUtc": "2026-11-29T20:13:16.317Z",
+  "buildId": "0.1.0_Unassigned_release_build-010_20261129T213847Z_gee794ca2407c_web",
+  "runtimeRevision": "ee794ca2407c85991056b28c222ac796396507a8",
+  "validatedAtUtc": "2026-11-29T21:39:15.981Z",
   "unitTests": "npm test passed",
   "browserChecks": [
     {
@@ -32,6 +32,14 @@
     },
     {
       "name": "the example diagram can be dragged and does not change the real machine",
+      "ok": true
+    },
+    {
+      "name": "panel sliders change the 3D machine while sliding, before letting go",
+      "ok": true
+    },
+    {
+      "name": "math panel terms are colored like the matching 3D parts",
       "ok": true
     },
     {
@@ -83,5 +91,6 @@
       "ok": true
     }
   ],
+  "clipAudit": "no clipping found (all machines, every setting, 1 seed, 2 passengers)",
   "browser": "C:\\Users\\chang\\AppData\\Local\\ms-playwright\\chromium-1243\\chrome-win64\\chrome.exe"
 }
