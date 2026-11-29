@@ -23,6 +23,9 @@ function canvasTexture(w, h, draw, repeat = [1, 1]) {
   return t;
 }
 
+// Exposed for the clipping audit tool (tools/clip-audit.mjs).
+globalThis.__THREE = THREE;
+
 export class SceneView {
   constructor(container, { onPick, reducedMotion = () => false } = {}) {
     this.container = container; this.onPick = onPick; this.reducedMotion = reducedMotion;

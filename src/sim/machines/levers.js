@@ -11,7 +11,7 @@ export const seesaw = {
   blurb: 'A hanging effort weight pushes one end of the beam down. The other end lifts the carrier. Slide the fulcrum to trade force for distance.',
   width: 4.3, carrierX: 3.55,
   beamCm: 300,
-  variables: (cfg) => [{ key: 'fulcrum', label: 'Effort Arm', help: 'Distance from the effort end to the fulcrum', options: range(75, 225, 25), unit: 'cm' }],
+  variables: (cfg) => [{ key: 'fulcrum', role: 'effort', label: 'Effort Arm', help: 'Distance from the effort end to the fulcrum', options: range(75, 225, 25), unit: 'cm' }],
   generate(rng, cargo) {
     const W = cargo.weight, B = 300;
     const cands = [];
@@ -37,10 +37,10 @@ export const seesaw = {
   explain(cfg, s, cargo) {
     const n = seesaw.numbers(cfg, s, cargo);
     return {
-      ma: { expr: `Effort Arm ÷ Load Arm = ${n.Le} cm ÷ ${n.Ll} cm`, value: fractionText(n.ma) },
+      ma: { expr: `{effort|Effort Arm} ÷ {load|Load Arm} = {effort|${n.Le} cm} ÷ {load|${n.Ll} cm}`, value: fractionText(n.ma) },
       rows: [
-        { term: 'effort-force', label: 'Effort Force Needed', expr: `Load ÷ MA = ${n.W} N ÷ ${fractionText(n.ma)}`, value: `${fmt(n.need, 1)} N`, given: `Effort weight: ${n.have} N`, ok: n.have > n.need },
-        { term: 'load-distance', label: 'Load Distance (Lift)', expr: `Effort Distance ÷ MA = ${n.effortDist} cm ÷ ${fractionText(n.ma)}`, value: `${fmt(n.rise, 1)} cm`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
+        { term: 'effort-force', label: 'Effort Force Needed', expr: `{load|Load} ÷ MA = {load|${n.W} N} ÷ ${fractionText(n.ma)}`, value: `{effort|${fmt(n.need, 1)} N}`, given: `{effort|Effort weight: ${n.have} N}`, ok: n.have > n.need },
+        { term: 'load-distance', label: 'Load Distance (Lift)', expr: `{effort|Effort Distance} ÷ MA = {effort|${n.effortDist} cm} ÷ ${fractionText(n.ma)}`, value: `{load|${fmt(n.rise, 1)} cm}`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
       ],
     };
   },
@@ -72,7 +72,7 @@ export const seesaw = {
       initialLift: () => Ll * Math.sin(th),
     };
     const node = createLiftNode({ ox, oy, cx: seesaw.carrierX, targetCm: cfg.targetCm, drive, hold: opts.hold, startRunning: opts.hold });
-    node.mech = { Le, Ll, pivotX: seesaw.carrierX - Ll, pivotY: LIFT.floor0 + 0.55, effortDrop: de };
+    node.mech = { Le, Ll, pivotX: seesaw.carrierX - Ll, pivotY: LIFT.floor0 + 0.8, effortDrop: de }; // high enough for the weight to drop 60 cm above its stop
     return node;
   },
 };
@@ -83,7 +83,7 @@ export const wheelbarrow = {
   blurb: 'The fulcrum is at one end and a winch pulls up the other end. The carrier is in the middle. Slide the fulcrum to change both arms.',
   width: 4.0, carrierX: 3.1,
   loadToEffort: 50,
-  variables: () => [{ key: 'loadArm', label: 'Load Arm', help: 'Distance from the fulcrum to the carrier', options: [25, 50, 75, 100, 150], unit: 'cm' }],
+  variables: () => [{ key: 'loadArm', role: 'load', label: 'Load Arm', help: 'Distance from the fulcrum to the carrier', options: [25, 50, 75, 100, 150], unit: 'cm' }],
   generate(rng, cargo) {
     const W = cargo.weight, a = 50, cands = [];
     for (const d of [90, 100, 120, 150]) for (const Ll of [25, 50, 75, 100, 150]) {
@@ -107,10 +107,10 @@ export const wheelbarrow = {
   explain(cfg, s, cargo) {
     const n = wheelbarrow.numbers(cfg, s, cargo);
     return {
-      ma: { expr: `Effort Arm ÷ Load Arm = ${n.Le} cm ÷ ${n.Ll} cm`, value: fractionText(n.ma) },
+      ma: { expr: `{effort|Effort Arm} ÷ {load|Load Arm} = {effort|${n.Le} cm} ÷ {load|${n.Ll} cm}`, value: fractionText(n.ma) },
       rows: [
-        { term: 'effort-force', label: 'Effort Force Needed', expr: `Load ÷ MA = ${n.W} N ÷ ${fractionText(n.ma)}`, value: `${fmt(n.need, 1)} N`, given: `Winch strength: ${n.have} N`, ok: n.have > n.need },
-        { term: 'load-distance', label: 'Load Distance (Lift)', expr: `Effort Distance ÷ MA = ${n.effortDist} cm ÷ ${fractionText(n.ma)}`, value: `${fmt(n.rise, 1)} cm`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
+        { term: 'effort-force', label: 'Effort Force Needed', expr: `{load|Load} ÷ MA = {load|${n.W} N} ÷ ${fractionText(n.ma)}`, value: `{effort|${fmt(n.need, 1)} N}`, given: `{effort|Winch strength: ${n.have} N}`, ok: n.have > n.need },
+        { term: 'load-distance', label: 'Load Distance (Lift)', expr: `{effort|Effort Distance} ÷ MA = {effort|${n.effortDist} cm} ÷ ${fractionText(n.ma)}`, value: `{load|${fmt(n.rise, 1)} cm}`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
       ],
     };
   },
@@ -140,7 +140,7 @@ export const flipper = {
   blurb: 'A piston pushes up between the fulcrum and the carrier. It moves a short distance with a big force, and the carrier moves far.',
   width: 3.6, carrierX: 2.9,
   loadArm: 200,
-  variables: () => [{ key: 'effortArm', label: 'Effort Arm', help: 'Distance from the fulcrum to the piston', options: [40, 50, 80, 100], unit: 'cm' }],
+  variables: () => [{ key: 'effortArm', role: 'effort', label: 'Effort Arm', help: 'Distance from the fulcrum to the piston', options: [40, 50, 80, 100], unit: 'cm' }],
   generate(rng, cargo) {
     const W = cargo.weight, L = 200, cands = [];
     for (const st of [15, 20, 24, 30]) for (const Le of [40, 50, 80, 100]) {
@@ -164,10 +164,10 @@ export const flipper = {
   explain(cfg, s, cargo) {
     const n = flipper.numbers(cfg, s, cargo);
     return {
-      ma: { expr: `Effort Arm ÷ Load Arm = ${n.Le} cm ÷ ${n.Ll} cm`, value: fractionText(n.ma) },
+      ma: { expr: `{effort|Effort Arm} ÷ {load|Load Arm} = {effort|${n.Le} cm} ÷ {load|${n.Ll} cm}`, value: fractionText(n.ma) },
       rows: [
-        { term: 'effort-force', label: 'Effort Force Needed', expr: `Load ÷ MA = ${n.W} N ÷ ${fractionText(n.ma)}`, value: `${fmt(n.need, 1)} N`, given: `Piston strength: ${n.have} N`, ok: n.have > n.need },
-        { term: 'load-distance', label: 'Load Distance (Lift)', expr: `Effort Distance ÷ MA = ${n.effortDist} cm ÷ ${fractionText(n.ma)}`, value: `${fmt(n.rise, 1)} cm`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
+        { term: 'effort-force', label: 'Effort Force Needed', expr: `{load|Load} ÷ MA = {load|${n.W} N} ÷ ${fractionText(n.ma)}`, value: `{effort|${fmt(n.need, 1)} N}`, given: `{effort|Piston strength: ${n.have} N}`, ok: n.have > n.need },
+        { term: 'load-distance', label: 'Load Distance (Lift)', expr: `{effort|Effort Distance} ÷ MA = {effort|${n.effortDist} cm} ÷ ${fractionText(n.ma)}`, value: `{load|${fmt(n.rise, 1)} cm}`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
       ],
     };
   },

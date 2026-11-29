@@ -6,9 +6,14 @@ import { HOLES, WHEEL } from '../sim/machines/gears.js';
 import { CARGO_RADIUS as R, fractionText } from '../sim/common.js';
 
 const ZM = -0.42; // mechanism plane
+const SEESAW_HANG = 0.2; // the effort weight's center hangs this far below the beam end
 
 // Mark an object as draggable. `spec.value(point, startPoint, startValue)` turns the pointer's
 // position on the drag plane into a (continuous) setting value.
+// Collision-audit tags: 'static' solids must never be entered by 'moving' solids, and
+// nothing may sink below the machine's floor. (Ropes, labels, and rails are not tagged.)
+function solid(obj, kind, name) { obj.traverse((o) => { if (o.isMesh) { o.userData.solid = kind; o.userData.solidName = name; } }); return obj; }
+
 function draggable(obj, spec) { obj.userData.drag = spec; obj.traverse?.((o) => { o.userData.drag = spec; }); return obj; }
 const radial = (key, cx, cy, module, label, plane = 'z', cz = 0) => ({
   key, label, plane, z: cz, y: cy,
@@ -37,9 +42,9 @@ function liftStation(node, cfg, group) {
   const pit = box(xw - (cx - cw - 0.5), 0.02, 0.9, 0x5f6f6b); pit.position.set(X((xw + cx - cw - 0.5) / 2), Y(0.01), -0.1); group.add(pit);
   // doorway tower with a slot
   const wallW = 0.32, wallD = 0.95;
-  const low = box(wallW, S, wallD, COLORS.brick); low.position.set(X(xw + wallW / 2), Y(S / 2), -0.15); group.add(low);
-  const up = box(wallW, 1.4, wallD, COLORS.brick); up.position.set(X(xw + wallW / 2), Y(S + h + 0.7), -0.15); group.add(up);
-  const back = box(wallW, h, 0.3, 0x9a4a35); back.position.set(X(xw + wallW / 2), Y(S + h / 2), -0.47); group.add(back);
+  const low = box(wallW, S, wallD, COLORS.brick); low.position.set(X(xw + wallW / 2), Y(S / 2), -0.15); group.add(solid(low, 'static', 'doorway wall (below slot)'));
+  const up = box(wallW, 1.4, wallD, COLORS.brick); up.position.set(X(xw + wallW / 2), Y(S + h + 0.7), -0.15); group.add(solid(up, 'static', 'doorway wall (above slot)'));
+  const back = box(wallW, h, 0.3, 0x9a4a35); back.position.set(X(xw + wallW / 2), Y(S + h / 2), -0.47); group.add(solid(back, 'static', 'doorway back'));
   for (const yy of [S, S + h]) { const trim = box(wallW + 0.06, 0.05, wallD + 0.04, COLORS.cream); trim.position.set(X(xw + wallW / 2), Y(yy), -0.15); group.add(trim); }
   const sign = flatLabel(`Doorway ${cfg.targetCm} cm`, 0.16, { bg: '#fff6dc', color: '#7a2f1c', size: 56 });
   sign.position.set(X(xw + wallW / 2), Y(S + h + 0.22), 0.34); group.add(sign);
@@ -50,17 +55,18 @@ function liftStation(node, cfg, group) {
   const target = box(0.22, 0.012, 0.03, COLORS.red); target.position.set(X(cx - cw - 0.16), Y(floor0 + cfg.targetCm / 100), 0.24); group.add(target);
   // carrier
   const carrier = new THREE.Group(); group.add(carrier);
-  const fl = box(2 * cw + 0.1, 0.06, 0.44, COLORS.wood); fl.position.set(0, -0.03, 0); carrier.add(fl);
-  const bk = box(2 * cw + 0.1, 0.5, 0.04, COLORS.woodDark); bk.position.set(0, 0.22, -0.23); carrier.add(bk);
+  carrier.userData.solidGroup = 'carrier';
+  const fl = box(2 * cw + 0.1, 0.06, 0.44, COLORS.wood); fl.position.set(0, -0.03, 0); carrier.add(solid(fl, 'moving', 'carrier floor'));
+  const bk = box(2 * cw + 0.1, 0.5, 0.04, COLORS.woodDark); bk.position.set(0, 0.22, -0.23); carrier.add(solid(bk, 'moving', 'carrier back'));
   // Gate: slides straight down through a slot in the carrier floor (never swings into the doorway).
   const gate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.27, 0.4).translate(0, 0.135, 0), hazardMaterial());
-  gate.castShadow = true; gate.position.set(cw + 0.03, 0, 0); gate.userData.part = 'gate'; carrier.add(gate);
+  gate.castShadow = true; gate.position.set(cw + 0.03, 0, 0); gate.userData.part = 'gate'; carrier.add(solid(gate, 'moving', 'carrier gate'));
   const slot = box(0.07, 0.02, 0.44, 0x2b2f33, { shadow: false }); slot.position.set(cw + 0.03, -0.005, 0); carrier.add(slot);
   // Kicker: a striped paddle on a hinge. It lies flat in the floor, flips up behind the passenger,
   // and a spring plunger pushes it across.
   const hinge = new THREE.Group(); carrier.add(hinge);
   const kicker = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.38).translate(0, 0.1, 0), hazardMaterial());
-  kicker.castShadow = true; kicker.userData.part = 'kicker'; hinge.add(kicker);
+  kicker.castShadow = true; kicker.userData.part = 'kicker'; hinge.add(solid(kicker, 'moving', 'kicker'));
   const pin = cyl(0.018, 0.018, 0.42, 0x6b7375); pin.rotation.x = Math.PI / 2; hinge.add(pin);
   const spring = new THREE.Mesh(springGeometry(), mat(0x9aa4a6, { metalness: 0.6 }));
   spring.userData.part = 'kicker'; carrier.add(spring);
@@ -92,7 +98,7 @@ function leverMech(node, cfg, s, group, kind) {
   const beamPivot = new THREE.Group(); beamPivot.position.set(px, py, ZM); group.add(beamPivot);
   const ext = kind === 'seesaw' ? [-m.Le, m.Ll] : kind === 'wheelbarrow' ? [0, m.Le] : [0, m.Ll];
   const beam = box(ext[1] - ext[0] + 0.12, 0.11, 0.12, 0xc9d3d1, { mat: { metalness: 0.4, roughness: 0.35 } });
-  beam.position.x = (ext[0] + ext[1]) / 2; beamPivot.add(beam);
+  beam.position.x = (ext[0] + ext[1]) / 2; beamPivot.add(solid(beam, 'moving', 'beam'));
   // colored arm overlays: effort arm (teal) and load arm (amber)
   const effortSpan = kind === 'seesaw' ? [-m.Le, 0] : [0, m.Le];
   const loadSpan = [0, m.Ll];
@@ -117,15 +123,17 @@ function leverMech(node, cfg, s, group, kind) {
   const link = rope(0x5a6b68, 0.015); group.add(link);
   let extra = {};
   if (kind === 'seesaw') {
-    const wt = cyl(0.14, 0.14, 0.2, COLORS.effort, { mat: { metalness: 0.3 } }); group.add(wt);
+    const wt = cyl(0.14, 0.14, 0.2, COLORS.effort, { mat: { metalness: 0.3 } }); group.add(solid(wt, 'moving', 'effort weight'));
     const label = flatLabel(`${cfg.effortWeight} N`, 0.1, { color: '#ffffff' }); wt.add(label); label.position.set(0, 0, 0.142);
     const cord = rope(); group.add(cord);
-    const stop = box(0.3, 0.12, 0.3, 0x6b7f7b); group.add(stop);
-    const endY0 = py; // beam starts level
-    stop.position.set(px - m.Le, endY0 - m.effortDrop - 0.36 - 0.06, ZM);
+    // The stop is a pillar whose top is exactly where the weight's bottom lands after the effort
+    // end drops its full effort distance (the beam starts level at the pivot height).
+    const stopTop = py - m.effortDrop - SEESAW_HANG - 0.1 - Y(0);
+    const stop = box(0.3, Math.max(0.04, stopTop), 0.3, 0x6b7f7b); group.add(solid(stop, 'static', 'stop pillar'));
+    stop.position.set(px - m.Le, Y(0) + Math.max(0.04, stopTop) / 2, ZM);
     extra = { wt, cord, stop };
   } else if (kind === 'wheelbarrow') {
-    const winch = box(0.34, 0.24, 0.3, COLORS.effort); winch.position.set(px + m.Le, py + m.pull + 0.55, ZM); group.add(winch);
+    const winch = box(0.34, 0.24, 0.3, COLORS.effort); winch.position.set(px + m.Le, py + m.pull + 0.55, ZM); group.add(solid(winch, 'static', 'winch'));
     const drum = cyl(0.07, 0.07, 0.32, 0x31423f); drum.rotation.x = Math.PI / 2; drum.position.set(px + m.Le, py + m.pull + 0.4, ZM); group.add(drum);
     const lbl = flatLabel(`${cfg.winchForce} N winch`, 0.08, { color: '#ffffff' }); lbl.position.set(0, 0.04, 0.155); winch.add(lbl);
     const cord = rope(); group.add(cord);
@@ -148,8 +156,8 @@ function leverMech(node, cfg, s, group, kind) {
       setRope(link, lx, ly, ZM, lx, v.carrierY + 0.48, -0.22);
       if (kind === 'seesaw') {
         const ex = px - m.Le * cs, ey = py - m.Le * sn;
-        extra.wt.position.set(ex, ey - 0.36, ZM);
-        setRope(extra.cord, ex, ey, ZM, ex, ey - 0.28, ZM);
+        extra.wt.position.set(ex, ey - SEESAW_HANG, ZM);
+        setRope(extra.cord, ex, ey, ZM, ex, ey - SEESAW_HANG + 0.1, ZM);
       } else if (kind === 'wheelbarrow') {
         const ex = px + m.Le * cs, ey = py + m.Le * sn;
         setRope(extra.cord, ex, ey, ZM, ex, py + m.pull + 0.4, ZM);
@@ -170,8 +178,14 @@ function pulleyMech(node, cfg, s, group, kind) {
   const L = liftStation(node, cfg, group);
   const { X, Y } = L, g = node.geometry;
   const n = kind === 'elevator' ? cfg.strands : s.strands;
-  const yTop = Y(L.top + 0.35), xC = X(g.cx), zP = -0.3;
-  const gantry = box(2.0, 0.1, 0.12, COLORS.woodDark); gantry.position.set(xC - 0.5, yTop + 0.12, zP); group.add(gantry);
+  // How far the effort weight falls, and the highest the moving block can go.
+  const effortFall = kind === 'tackle' ? cfg.effortDrop / 100 : kind === 'elevator' ? n * cfg.targetCm / 100 : 0;
+  const PAD = 0.3; // landing pad height under the falling weight
+  const effHalf = kind === 'elevator' ? 0.12 : 0.1;
+  const maxRise = node.mech?.maxRise ?? cfg.targetCm / 100;
+  const needTop = Math.max(L.top + 0.35, g.floor0 + maxRise + 0.62 + 0.3, PAD + effHalf * 2 + effortFall + 0.45 + (kind === 'elevator' ? 0.25 : 0));
+  const yTop = Y(needTop), xC = X(g.cx), zP = -0.3;
+  const gantry = box(2.0, 0.1, 0.12, COLORS.woodDark); gantry.position.set(xC - 0.5, yTop + 0.12, zP); group.add(solid(gantry, 'static', 'gantry beam'));
   for (const xx of [xC - 1.45, xC + 0.45]) { const post = box(0.1, yTop + 0.12 - Y(0), 0.1, COLORS.woodDark); post.position.set(xx, (yTop + 0.12 + Y(0)) / 2, zP - 0.1); group.add(post); }
   const sheaves = Math.ceil(n / 2);
   const fixed = new THREE.Group(); fixed.position.set(xC, yTop - 0.05, zP); group.add(fixed);
@@ -181,8 +195,8 @@ function pulleyMech(node, cfg, s, group, kind) {
     draggable(fixed, spec); draggable(moving, spec);
   }
   const blockW = 0.08 + 0.07 * Math.max(1, n);
-  const fb = box(blockW, 0.14, 0.1, COLORS.fulcrum); fixed.add(fb);
-  const mb = box(blockW, 0.14, 0.1, COLORS.load); moving.add(mb);
+  const fb = box(blockW, 0.14, 0.1, COLORS.fulcrum); fixed.add(solid(fb, 'static', 'fixed pulley block'));
+  const mb = box(blockW, 0.14, 0.1, COLORS.load); moving.add(solid(mb, 'moving', 'moving pulley block'));
   for (let i = 0; i < sheaves; i++) { const w = cyl(0.06, 0.06, 0.03, 0xffd166); w.rotation.x = Math.PI / 2; w.position.set((i - (sheaves - 1) / 2) * 0.07, 0, 0.065); fixed.add(w); }
   const strands = Array.from({ length: n }, () => { const r = rope(0xe8d9b0, 0.01); group.add(r); return r; });
   const nums = strands.map((_, i) => { const l = flatLabel(String(i + 1), 0.07, { bg: '#ffffff', color: '#176b61', size: 48 }); group.add(l); return l; });
@@ -208,10 +222,12 @@ function pulleyMech(node, cfg, s, group, kind) {
     const lbl = flatLabel(`${cfg.motorForce} N motor`, 0.08, { color: '#ffffff' }); lbl.position.set(0, -0.02, 0.155); eff.add(lbl);
     eff.userData.drum = drum;
   }
-  group.add(eff);
+  group.add(kind === 'hoist' ? solid(eff, 'static', 'winch motor') : solid(eff, 'moving', kind === 'tackle' ? 'counterweight' : 'sandbag bucket'));
   if (kind === 'elevator') draggable(eff, { key: 'bags', label: 'Sandbags', z: zP, value: (p, p0, v0) => v0 + (p0.y - p.y) / 0.06, cursor: 'ns-resize', hint: 'Drag the bucket down to add sandbags, up to remove them' });
   if (kind === 'hoist') draggable(eff, { key: 'rope', label: 'Rope Reeled In', z: zP, value: (p, p0, v0) => v0 + (p0.y - p.y) * 100, cursor: 'ns-resize', hint: 'Drag the winch down to reel in more rope, up for less' });
-  const effStartY = kind === 'hoist' ? Y(0.13) : Y(0.3) + (kind === 'tackle' ? cfg.effortDrop / 100 : n * cfg.targetCm / 100) + 0.15;
+  // the weight starts one full effort distance above its landing pad
+  const effStartY = kind === 'hoist' ? Y(0.13) : Y(PAD + effHalf) + effortFall;
+  if (kind !== 'hoist') { const pad = box(0.36, PAD, 0.36, 0x6b7f7b); pad.position.set(xC - 1.2 - 0.08, Y(PAD / 2), zP); group.add(solid(pad, 'static', 'landing pad')); }
   return {
     update(node) {
       const v = node.visual; L.update(v);
@@ -244,7 +260,8 @@ function rackMech(node, cfg, s, group, compound) {
   const { X, Y } = L, g = node.geometry, m = node.mech;
   const rackLen = m.rackLimitCm / 100;
   const rack = new THREE.Group(); group.add(rack);
-  const bar = box(0.06, rackLen, 0.06, 0x9aa7a5, { mat: { metalness: 0.5 } }); bar.position.set(0, rackLen / 2, 0); rack.add(bar);
+  rack.userData.isRack = true;
+  const bar = box(0.06, rackLen, 0.06, 0x9aa7a5, { mat: { metalness: 0.5 } }); bar.position.set(0, rackLen / 2, 0); rack.add(solid(bar, 'moving', 'rack'));
   for (let y = 0.02; y < rackLen; y += 0.035) { const t = box(0.03, 0.016, 0.06, 0x7d8a88, { radius: 0.004, shadow: false }); t.position.set(-0.04, y, 0); rack.add(t); }
   const rackX = X(g.cx - g.cw - 0.04);
   // the pinion travel per turn is a given number; draw a pinion with matching size
@@ -271,7 +288,7 @@ function rackMech(node, cfg, s, group, compound) {
     gears.length = 0; gears.push(A, Bc, C, D);
     const shaft = cyl(0.015, 0.015, 0.2, 0x31423f); shaft.rotation.x = Math.PI / 2; shaft.position.set(bx, by, -0.46); group.add(shaft);
   }
-  const motor = box(0.22, 0.22, 0.18, COLORS.effort); motor.position.set(A.position.x, A.position.y, -0.6); group.add(motor);
+  const motor = box(0.22, 0.22, 0.18, COLORS.effort); motor.position.set(A.position.x, A.position.y, -0.6); group.add(solid(motor, 'static', 'motor'));
   const gearHandle = (mesh, key, label) => draggable(mesh, radial(key, mesh.position.x, mesh.position.y, GM, label, 'z', mesh.position.z));
   if (compound) { gearHandle(gears[0], 'driverA', 'Gear A'); gearHandle(gears[1], 'drivenB', 'Gear B'); gearHandle(gears[2], 'driverC', 'Gear C'); gearHandle(gears[3], 'drivenD', 'Gear D'); }
   else { gearHandle(A, 'driverA', 'Driver Gear'); gearHandle(B, 'drivenB', 'Driven Gear'); }

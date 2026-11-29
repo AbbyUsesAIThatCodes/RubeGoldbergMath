@@ -161,6 +161,33 @@ await check('the example diagram can be dragged and does not change the real mac
   await page.waitForFunction(() => window.__app.session.data.events.some((e) => e.type === 'example'), null, { timeout: 3000 });
 });
 
+await check('panel sliders change the 3D machine while sliding, before letting go', async () => {
+  const before = await page.evaluate(() => window.__app.state.sim.nodes[0].mech.Le);
+  const committedBefore = await page.evaluate(() => window.__app.state.settings[0].fulcrum);
+  await page.evaluate(() => { const r = document.querySelector('#v-fulcrum'); r.value = String(Math.min(Number(r.max), Number(r.value) + 2)); r.dispatchEvent(new Event('input', { bubbles: true })); });
+  const during = await page.evaluate(() => window.__app.state.sim.nodes[0].mech.Le);
+  assert.notEqual(during, before, 'the 3D machine changed while sliding');
+  assert.equal(await page.evaluate(() => window.__app.state.settings[0].fulcrum), committedBefore, 'nothing is recorded until the slider is released');
+  await page.evaluate(() => document.querySelector('#v-fulcrum').dispatchEvent(new Event('change', { bubbles: true })));
+  assert.notEqual(await page.evaluate(() => window.__app.state.settings[0].fulcrum), committedBefore, 'releasing records the new value');
+  await page.evaluate(() => window.__app.setVar(0, 'fulcrum', 100, 'button'));
+});
+
+await check('math panel terms are colored like the matching 3D parts', async () => {
+  // lever: effort arm teal, load arm amber
+  assert.ok(await page.locator('#panel .var.role-effort').count() === 1, 'the Effort Arm row is marked as effort');
+  assert.ok(await page.locator('#panel .math .role-effort').count() > 0 && await page.locator('#panel .math .role-load').count() > 0);
+  // gears: driver gold, driven blue, with their numbers
+  await page.evaluate(() => { const A = window.__app; A.state.mode = 'free'; A.loadLevel('free-rack'); A.selectNode(0); });
+  const drivenText = await page.locator('#panel .math .ma .role-driven').allInnerTexts();
+  const driverText = await page.locator('#panel .math .ma .role-driver').allInnerTexts();
+  const s0 = await page.evaluate(() => window.__app.state.settings[0]);
+  assert.ok(drivenText.includes(String(s0.drivenB)) && driverText.includes(String(s0.driverA)), `numbers colored: ${drivenText} / ${driverText}`);
+  const colors = await page.evaluate(() => ({ driver: getComputedStyle(document.querySelector('#panel .var.role-driver label')).color, driven: getComputedStyle(document.querySelector('#panel .var.role-driven label')).color }));
+  assert.notEqual(colors.driver, colors.driven);
+  await page.evaluate(() => { const A = window.__app; A.setMode('learn'); A.selectNode(0); });
+});
+
 await check('testing a correct part succeeds and marks it green', async () => {
   await page.evaluate(() => { const A = window.__app; const ans = A.state.configs[0].answer; for (const [k, v] of Object.entries(ans)) A.setVar(0, k, v); });
   await page.click('#test-part');

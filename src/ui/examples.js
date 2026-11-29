@@ -35,35 +35,35 @@ const LEVER_START = {
   flipper: { effort: 35, load: 10, xF: 0, xE: 100, xL: 300 },
 };
 const LEVER_DEFS = [
-  { key: 'effort', label: 'Effort Force', min: 1, max: 100, step: 1, unit: 'N' },
-  { key: 'load', label: 'Load Force', min: 1, max: 100, step: 1, unit: 'N' },
-  { key: 'xF', label: 'Fulcrum At', min: 0, max: 300, step: 10, unit: 'cm' },
-  { key: 'xE', label: 'Effort At', min: 0, max: 300, step: 10, unit: 'cm' },
-  { key: 'xL', label: 'Load At', min: 0, max: 300, step: 10, unit: 'cm' },
+  { key: 'effort', role: 'effort', label: 'Effort Force', min: 1, max: 100, step: 1, unit: 'N' },
+  { key: 'load', role: 'load', label: 'Load Force', min: 1, max: 100, step: 1, unit: 'N' },
+  { key: 'xF', role: 'fulcrum', label: 'Fulcrum At', min: 0, max: 300, step: 10, unit: 'cm' },
+  { key: 'xE', role: 'effort', label: 'Effort At', min: 0, max: 300, step: 10, unit: 'cm' },
+  { key: 'xL', role: 'load', label: 'Load At', min: 0, max: 300, step: 10, unit: 'cm' },
 ];
 const PULLEY_DEFS = [
   { key: 'strands', label: 'Strands', min: 1, max: 6, step: 1, unit: '' },
-  { key: 'load', label: 'Load Force', min: 2, max: 100, step: 1, unit: 'N' },
-  { key: 'effort', label: 'Effort Force', min: 1, max: 100, step: 1, unit: 'N' },
-  { key: 'pull', label: 'Rope Pulled', min: 10, max: 120, step: 5, unit: 'cm' },
+  { key: 'load', role: 'load', label: 'Load Force', min: 2, max: 100, step: 1, unit: 'N' },
+  { key: 'effort', role: 'effort', label: 'Effort Force', min: 1, max: 100, step: 1, unit: 'N' },
+  { key: 'pull', role: 'effort', label: 'Rope Pulled', min: 10, max: 120, step: 5, unit: 'cm' },
 ];
 const GEAR_DEFS = {
   pair: [
-    { key: 'a', label: 'Driver Teeth', min: 8, max: 48, step: 1, unit: '' },
-    { key: 'b', label: 'Driven Teeth', min: 8, max: 48, step: 1, unit: '' },
-    { key: 'turns', label: 'Driver Turns', min: 1, max: 12, step: 1, unit: '' },
+    { key: 'a', role: 'driver', label: 'Driver Teeth', min: 8, max: 48, step: 1, unit: '' },
+    { key: 'b', role: 'driven', label: 'Driven Teeth', min: 8, max: 48, step: 1, unit: '' },
+    { key: 'turns', role: 'driver', label: 'Driver Turns', min: 1, max: 12, step: 1, unit: '' },
   ],
   rack: [
-    { key: 'a', label: 'Driver Teeth', min: 8, max: 48, step: 1, unit: '' },
-    { key: 'b', label: 'Driven Teeth', min: 8, max: 48, step: 1, unit: '' },
+    { key: 'a', role: 'driver', label: 'Driver Teeth', min: 8, max: 48, step: 1, unit: '' },
+    { key: 'b', role: 'driven', label: 'Driven Teeth', min: 8, max: 48, step: 1, unit: '' },
     { key: 'turns', label: 'Motor Turns', min: 1, max: 12, step: 1, unit: '' },
     { key: 'travel', label: 'Rack Per Turn', min: 10, max: 60, step: 5, unit: 'cm' },
   ],
   compound: [
-    { key: 'a', label: 'Gear A Teeth', min: 8, max: 40, step: 1, unit: '' },
-    { key: 'b', label: 'Gear B Teeth', min: 8, max: 40, step: 1, unit: '' },
-    { key: 'c', label: 'Gear C Teeth', min: 8, max: 40, step: 1, unit: '' },
-    { key: 'd', label: 'Gear D Teeth', min: 8, max: 40, step: 1, unit: '' },
+    { key: 'a', role: 'driver', label: 'Gear A Teeth', min: 8, max: 40, step: 1, unit: '' },
+    { key: 'b', role: 'driven', label: 'Gear B Teeth', min: 8, max: 40, step: 1, unit: '' },
+    { key: 'c', role: 'driver', label: 'Gear C Teeth', min: 8, max: 40, step: 1, unit: '' },
+    { key: 'd', role: 'driven', label: 'Gear D Teeth', min: 8, max: 40, step: 1, unit: '' },
     { key: 'turns', label: 'Motor Turns', min: 1, max: 12, step: 1, unit: '' },
   ],
 };
@@ -119,7 +119,7 @@ export function createExample(container, { type, values, reveal, onChange }) {
   let handles = [];
 
   // control rows: − / box / + / slider for every example value
-  controls.innerHTML = defs.map((d) => `<div class="ex-row" data-key="${d.key}"><label for="ex-${d.key}">${esc(d.label)}</label>
+  controls.innerHTML = defs.map((d) => `<div class="ex-row ${d.role ? `role-row role-${d.role}` : ''}" data-key="${d.key}"><label for="ex-${d.key}">${esc(d.label)}</label>
     <button type="button" data-step="-1" aria-label="Less ${esc(d.label)}">−</button>
     <span class="numbox small"><input id="ex-${d.key}" class="num" type="text" inputmode="decimal" autocomplete="off" maxlength="5" value="${v[d.key]}">${d.unit ? `<span class="unit">${esc(d.unit)}</span>` : ''}</span>
     <button type="button" data-step="1" aria-label="More ${esc(d.label)}">+</button>
@@ -343,7 +343,8 @@ export function createExample(container, { type, values, reveal, onChange }) {
       if (R.winner === 'none') return { cls: '', html: 'Move the parts apart so each has its own spot.' };
       const picture = R.winner === 'effort' ? 'The effort wins: the load goes up!' : R.winner === 'balanced' ? 'Balanced: the beam stays level.' : 'The load wins: the effort is not strong enough.';
       if (!reveal) return { cls: R.winner, html: esc(picture) };
-      return { cls: R.winner, html: `MA = effort arm ÷ load arm = ${R.dE} ÷ ${R.dL} = <b>${r1(R.ma)}</b>. Effort needed = ${v.load} × ${R.dL} ÷ ${R.dE} = <b>${r1(R.need)} N</b>. ${esc(picture)} If the effort moves 10 cm, the load moves 10 × ${R.dL} ÷ ${R.dE} = <b>${r1(10 / R.ma)} cm</b>.` };
+      const E = (x) => `<span class="role role-effort">${x}</span>`, L = (x) => `<span class="role role-load">${x}</span>`;
+      return { cls: R.winner, html: `MA = ${E('effort arm')} ÷ ${L('load arm')} = ${E(R.dE)} ÷ ${L(R.dL)} = <b>${r1(R.ma)}</b>. Effort needed = ${L(v.load)} × ${L(R.dL)} ÷ ${E(R.dE)} = <b>${E(`${r1(R.need)} N`)}</b>. ${esc(picture)} If the effort moves 10 cm, the load moves 10 × ${L(R.dL)} ÷ ${E(R.dE)} = <b>${L(`${r1(10 / R.ma)} cm`)}</b>.` };
     }
     if (kind === 'pulley') {
       const P = pulleyResult(v);
@@ -355,7 +356,7 @@ export function createExample(container, { type, values, reveal, onChange }) {
     if (!reveal) return { cls: 'effort', html: 'Watch the white dots to count the turns.' };
     if (kind === 'compound') return { cls: 'effort', html: `Gear ratio = (${v.b} ÷ ${v.a}) × (${v.d} ÷ ${v.c}) = <b>${r1(G.gr)}</b>. ${v.turns} motor turns → gear D turns <b>${r1(G.out)}</b> times.` };
     if (kind === 'rack') return { cls: 'effort', html: `Gear ratio = ${v.b} ÷ ${v.a} = <b>${r1(G.gr)}</b>. ${v.turns} motor turns → the pinion turns ${r1(G.out)} times → the rack moves <b>${r1(G.rack)} cm</b>.` };
-    return { cls: 'effort', html: `Gear ratio = ${v.b} ÷ ${v.a} = <b>${r1(G.gr)}</b>. ${v.turns} driver turns → the driven gear turns <b>${r1(G.out)}</b> times.` };
+    return { cls: 'effort', html: `Gear ratio = <span class="role role-driven">${v.b}</span> ÷ <span class="role role-driver">${v.a}</span> = <b>${r1(G.gr)}</b>. <span class="role role-driver">${v.turns} driver turns</span> → the driven gear turns <b class="role role-driven">${r1(G.out)}</b> times.` };
   }
 
   let lastResult = '', lastKey = '';

@@ -223,3 +223,19 @@ pre{white-space:pre-wrap;font-family:inherit;background:#f3f0e2;border-radius:10
 .numbox.small input.num{width:38px;font-size:15px;padding:2px 0}
 .numbox.small .unit{font-size:12px}
 .ex-row input[type=range]{width:100%;accent-color:var(--ink)}
+
+/* Role colors: match the parts in the 3D world */
+:root{--role-effort:#13786c;--role-load:#a85f0c;--role-fulcrum:#6f469a;--role-driver:#a06b06;--role-driven:#2a6fa1}
+.role{font-weight:700}
+.role-effort .role,.role.role-effort{color:var(--role-effort)}
+.role.role-load{color:var(--role-load)}
+.role.role-fulcrum{color:var(--role-fulcrum)}
+.role.role-driver{color:var(--role-driver)}
+.role.role-driven{color:var(--role-driven)}
+.role-row{border-left:5px solid var(--rc);padding-left:8px;border-radius:3px}
+.role-row > label{color:var(--rc)}
+.role-row.role-effort{--rc:var(--role-effort)}.role-row.role-load{--rc:var(--role-load)}.role-row.role-fulcrum{--rc:var(--role-fulcrum)}.role-row.role-driver{--rc:var(--role-driver)}.role-row.role-driven{--rc:var(--role-driven)}
+.ex-row.role-row{padding-left:6px}
+.givens .role-given{border-left:4px solid var(--rc);padding-left:6px}
+.givens .role-given span{color:var(--rc)}
+.role-given.role-effort{--rc:var(--role-effort)}.role-given.role-load{--rc:var(--role-load)}.role-given.role-driver{--rc:var(--role-driver)}.role-given.role-driven{--rc:var(--role-driven)}

@@ -19,6 +19,7 @@ run('npm test');
 run('node scripts/build.mjs', { BUILD_OUT: 'site', BUILD_SCOPE: process.env.BUILD_SCOPE || 'release' });
 const manifest = JSON.parse(await readFile('site/build-manifest.json', 'utf8'));
 run('node tests/browser.mjs', { SITE_DIR: 'site' });
+run('node tools/clip-audit.mjs --seeds 1', { SITE_DIR: 'site' });
 const browser = JSON.parse(await readFile('artifacts/browser-report.json', 'utf8'));
 
 const files = [];
@@ -32,7 +33,7 @@ async function walk(dir) {
 await walk('site');
 const payload = { schema: 1, repo: 'RubeGoldbergMath', buildId: manifest.fullId, runtimeRevision: manifest.sourceRevision, manifest: 'build-manifest.json', policy: 'Deploy exactly these locally verified bytes. No compilation or dependency install during publication. Teacher tools are never part of the payload.', files };
 await writeFile('deployment/payload.json', JSON.stringify(payload, null, 2) + '\n');
-const validation = { schema: 1, status: browser.checks.every((c) => c.ok) ? 'passed' : 'failed', buildId: manifest.fullId, runtimeRevision: manifest.sourceRevision, validatedAtUtc: new Date().toISOString(), unitTests: 'npm test passed', browserChecks: browser.checks.map((c) => ({ name: c.name, ok: c.ok })), browser: browser.executablePath };
+const validation = { schema: 1, status: browser.checks.every((c) => c.ok) ? 'passed' : 'failed', buildId: manifest.fullId, runtimeRevision: manifest.sourceRevision, validatedAtUtc: new Date().toISOString(), unitTests: 'npm test passed', browserChecks: browser.checks.map((c) => ({ name: c.name, ok: c.ok })), clipAudit: 'no clipping found (all machines, every setting, 1 seed, 2 passengers)', browser: browser.executablePath };
 await writeFile('deployment/LOCAL_VALIDATION.json', JSON.stringify(validation, null, 2) + '\n');
 run('node deployment/verify.mjs', { EXPECTED_BUILD_ID: manifest.fullId });
 console.log(`\nRELEASE READY ${manifest.fullId}\nNext: git add site deployment build/ledger.json && git commit, push to main, then run the Pages workflow with expected_build_id = ${manifest.fullId}`);
