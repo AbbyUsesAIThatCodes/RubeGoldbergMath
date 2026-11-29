@@ -92,7 +92,12 @@ await check('the panel has three sections and typed values snap to real choices'
 const worldToScreen = (x, y, z) => page.evaluate(([x, y, z]) => { const v = window.__view, r = v.renderer.domElement.getBoundingClientRect(), s = v.screenPoint(x, y, z); return { x: r.left + s.x, y: r.top + s.y }; }, [x, y, z]);
 
 await check('dragging the fulcrum in 3D moves it smoothly, the beam swings freely, and it settles on a real hole', async () => {
-  await page.evaluate(() => { const A = window.__app; A.setMode('learn'); A.selectNode(0); });
+  await page.evaluate(() => {
+    const A = window.__app; A.setMode('learn'); A.selectNode(0);
+    // start from a hole that is not this student's answer, so the drag has somewhere to go
+    const ans = A.state.configs[0].answer.fulcrum;
+    A.setVar(0, 'fulcrum', ans >= 150 ? ans - 75 : ans + 75, 'button');
+  });
   await page.waitForTimeout(1500); // let the camera finish gliding to the machine
   const info = await page.evaluate(() => { const A = window.__app, n = A.state.sim.nodes[0], g = n.geometry; return { preview: A.state.sim.preview, px: g.ox + n.mech.pivotX, py: g.oy + n.mech.pivotY, start: A.state.settings[0].fulcrum, target: A.state.configs[0].targetCm, answer: A.state.configs[0].answer.fulcrum }; });
   assert.equal(info.preview, 0, 'Learn mode previews the seesaw with free motion');
