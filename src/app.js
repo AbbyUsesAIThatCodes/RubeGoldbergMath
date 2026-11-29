@@ -159,6 +159,16 @@ function givens(type, cfg, cargo) {
 const TERM_FOR_LABEL = { 'Effort Force Needed': 'effort-force', 'Load Distance (Lift)': 'load-distance', 'Effort Distance': 'effort-distance', 'Pinion Turns': 'driven-gear', 'Rack Lift': 'rack-and-pinion', 'Rack Push': 'torque', 'Wheel Turns': 'driven-gear', 'Top Speed': 'governor' };
 const showMath = () => state.mode !== 'challenge';
 
+// Describe a variable's choices so a snapped value can be explained in plain words.
+function snapNote(v, typed, snapped) {
+  const unit = v.unit ? ` ${v.unit}` : '';
+  const o = v.options, steps = o.slice(1).map((x, k) => Math.round((x - o[k]) * 1000) / 1000);
+  const even = steps.every((d) => d === steps[0]);
+  const choices = even ? `go from ${o[0]} to ${o[o.length - 1]}${unit} in steps of ${steps[0]}` : `are ${o.slice(0, -1).join(', ')}, or ${o[o.length - 1]}${unit}`;
+  return `${v.label} choices ${choices}, so ${typed} became ${snapped}${unit}.`;
+}
+function nearestOption(v, x) { return v.options.reduce((best, o) => (Math.abs(o - x) < Math.abs(best - x) ? o : best), v.options[0]); }
+
 let diagram = null;
 function renderPanel() {
   const i = state.selected;
@@ -167,60 +177,91 @@ function renderPanel() {
   const type = state.level.nodes[i], m = MACHINES[type], cfg = state.configs[i], s = state.settings[i], cargo = CARGO[state.cargoId];
   const ex = m.explain(cfg, s, cargo);
   const reveal = showMath() || state.revealed.has(i);
+  const fold = prefs.fold ?? {};
   const vars = m.variables(cfg).map((v) => {
     const idx = v.options.indexOf(s[v.key]);
-    const unit = v.unit ? ` ${v.unit}` : '';
-    return `<div class="var"><label for="v-${v.key}">${esc(v.label)}</label><div class="help">${esc(v.help)}</div>
-      <div class="stepper" data-key="${v.key}"><button type="button" data-step="-1" aria-label="Less ${esc(v.label)}">−</button><output id="out-${v.key}">${esc(s[v.key])}${unit}</output><button type="button" data-step="1" aria-label="More ${esc(v.label)}">+</button>
-      <input id="v-${v.key}" type="range" min="0" max="${v.options.length - 1}" step="1" value="${idx}" aria-valuetext="${esc(s[v.key])}${unit}"></div></div>`;
+    const unit = v.unit ? `<span class="unit">${esc(v.unit)}</span>` : '';
+    const note = state.snapNote?.key === v.key && state.snapNote.node === i ? esc(state.snapNote.text) : '';
+    return `<div class="var" data-key="${v.key}"><label for="t-${v.key}">${esc(v.label)}</label><div class="help">${esc(v.help)}</div>
+      <div class="stepper" data-key="${v.key}">
+        <button type="button" data-step="-1" aria-label="Less ${esc(v.label)}">−</button>
+        <span class="numbox"><input id="t-${v.key}" class="num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" maxlength="6" value="${esc(s[v.key])}" aria-describedby="note-${v.key}">${unit}</span>
+        <button type="button" data-step="1" aria-label="More ${esc(v.label)}">+</button>
+        <input id="v-${v.key}" type="range" min="0" max="${v.options.length - 1}" step="1" value="${idx}" aria-label="${esc(v.label)} slider" aria-valuetext="${esc(s[v.key])}${v.unit ? ` ${esc(v.unit)}` : ''}">
+      </div><p class="snap-note" id="note-${v.key}" aria-live="polite">${note}</p></div>`;
   }).join('');
   const maLabel = ex.ma.label ?? 'Mechanical Advantage';
   const maTerm = maLabel === 'Gear Ratio' ? 'gear-ratio' : 'mechanical-advantage';
   const rows = ex.rows.map((r) => `<div class="row"><span class="lbl">${TERM_FOR_LABEL[r.label] ? T(TERM_FOR_LABEL[r.label], r.label) : esc(r.label)}</span><span class="expr">${esc(r.expr)} = ${reveal ? `<span class="val ${r.ok === undefined || !showMath() && !state.revealed.has(i) ? '' : r.ok ? 'ok' : 'no'}">${esc(r.value)}</span>` : '<span class="hidden-val">?</span>'}</span>${r.given ? `<span class="given">${esc(r.given)}</span>` : ''}</div>`).join('');
   const meas = state.measured[i];
   panel.innerHTML = `
-    <div class="panel-head"><div><span class="fam-badge fam-${m.family}" style="background:var(--fam)">${esc(FAMILY[m.family].title)} · Machine ${i + 1} of ${state.level.nodes.length}</span><h2>${esc(m.title)}</h2><p class="eyebrow">${esc(m.subtitle)}</p></div><button class="close" aria-label="Close machine panel">×</button></div>
-    <p class="blurb">${esc(m.blurb)}</p>
-    <div class="givens">${givens(type, cfg, cargo).map(([k, v]) => `<div><span>${esc(k)}</span>${esc(v)}</div>`).join('')}</div>
-    ${vars}
-    <div class="diagram" aria-hidden="false"></div>
-    <div class="math"><h3>The Math</h3><div class="ma">${T(maTerm, maLabel)} = ${esc(ex.ma.expr)} = ${reveal ? `<b>${esc(ex.ma.value)}</b>` : '<span class="hidden-val">?</span>'}</div>${rows}
+    <section class="psec psec-machine fam-${m.family}" aria-label="The machine">
+      <div class="panel-head"><div><span class="fam-badge" style="background:var(--fam)">${esc(FAMILY[m.family].title)} · Machine ${i + 1} of ${state.level.nodes.length}</span><h2>${esc(m.title)}</h2><p class="eyebrow">${esc(m.subtitle)}</p></div><button class="close" aria-label="Close machine panel">×</button></div>
+      <p class="blurb">${esc(m.blurb)}</p>
+      <div class="givens">${givens(type, cfg, cargo).map(([k, v]) => `<div><span>${esc(k)}</span>${esc(v)}</div>`).join('')}</div>
+      ${vars}
+      ${meas ? `<div class="measured"><b>Last test:</b> ${esc(meas)}</div>` : ''}
+      <button class="primary big" id="test-part">▶ Test This Part</button>
+    </section>
+    <details class="psec psec-example" data-fold="example" ${fold.example === false ? '' : 'open'}>
+      <summary><span>Example: How It Works</span></summary>
+      <div class="diagram"></div>
+    </details>
+    <details class="psec math" data-fold="math" ${fold.math === false ? '' : 'open'}>
+      <summary><span>The Math</span></summary>
+      <div class="ma">${T(maTerm, maLabel)} = ${esc(ex.ma.expr)} = ${reveal ? `<b>${esc(ex.ma.value)}</b>` : '<span class="hidden-val">?</span>'}</div>${rows}
       ${!reveal ? `<button class="small" id="reveal">Show My Math (Hint)</button>` : ''}
       ${['seesaw', 'wheelbarrow', 'flipper', 'tackle', 'hoist', 'rack', 'rack2'].includes(type) ? `<p class="given fine">The doorway accepts a lift within about ${Math.floor(LIFT_WINDOW_CM)} cm.</p>` : ''}
-    </div>
-    ${meas ? `<div class="measured"><b>Last test:</b> ${esc(meas)}</div>` : ''}
-    <div class="panel-actions"><button class="primary" id="test-part">▶ Test This Part</button><button id="panel-close">Close</button></div>`;
+    </details>`;
   panel.hidden = false;
   diagram = createDiagram(panel.querySelector('.diagram'), m, cfg, s, cargo, reveal);
   panel.querySelector('.close').addEventListener('click', closePanel);
-  panel.querySelector('#panel-close').addEventListener('click', closePanel);
   panel.querySelector('#test-part').addEventListener('click', () => testPart(i));
   panel.querySelector('#reveal')?.addEventListener('click', () => { state.revealed.add(i); session.log('hint', { level: state.levelId, node: i, machine: type }); renderPanel(); });
+  panel.querySelectorAll('details[data-fold]').forEach((d) => d.addEventListener('toggle', () => { prefs.fold = { ...(prefs.fold ?? {}), [d.dataset.fold]: d.open }; savePrefs(); }));
   for (const st of panel.querySelectorAll('.stepper')) {
     const key = st.dataset.key, v = m.variables(cfg).find((x) => x.key === key);
+    const noteEl = panel.querySelector(`#note-${key}`);
     st.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       const idx = v.options.indexOf(state.settings[i][key]);
       const n = Math.max(0, Math.min(v.options.length - 1, idx + Number(b.dataset.step)));
-      setVar(i, key, v.options[n]);
+      setVar(i, key, v.options[n], 'button');
     }));
-    const range = st.querySelector('input');
-    range.addEventListener('input', () => { const val = v.options[Number(range.value)]; st.querySelector('output').textContent = `${val}${v.unit ? ` ${v.unit}` : ''}`; });
-    range.addEventListener('change', () => setVar(i, key, v.options[Number(range.value)]));
+    const range = st.querySelector('input[type=range]'), box = st.querySelector('input.num');
+    range.addEventListener('input', () => { box.value = v.options[Number(range.value)]; });
+    range.addEventListener('change', () => setVar(i, key, v.options[Number(range.value)], 'slider'));
+    // Numbers only: anything else is dropped as it is typed, so nothing personal can be entered.
+    box.addEventListener('input', () => { const clean = box.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'); if (clean !== box.value) box.value = clean; });
+    const commit = () => {
+      const typed = parseFloat(box.value);
+      if (!Number.isFinite(typed)) { box.value = state.settings[i][key]; state.snapNote = { node: i, key, text: 'Type a number.' }; noteEl.textContent = 'Type a number.'; return; }
+      const snapped = nearestOption(v, typed);
+      state.snapNote = snapped !== typed ? { node: i, key, text: snapNote(v, typed, snapped) } : null;
+      if (snapped === state.settings[i][key]) { box.value = snapped; noteEl.textContent = state.snapNote?.text ?? ''; return; }
+      setVar(i, key, snapped, 'typed', typed);
+    };
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); commit(); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); st.querySelector(`button[data-step="${e.key === 'ArrowUp' ? 1 : -1}"]`).click(); }
+    });
+    box.addEventListener('change', commit);
   }
 }
 
-function setVar(i, key, value) {
+function setVar(i, key, value, via = 'button', typed = null) {
   const old = state.settings[i][key];
   if (old === value || state.running) { if (state.running) toast('Wait for the machine to stop, or press Reset.'); return; }
+  if (via !== 'typed' && state.snapNote?.node === i && state.snapNote.key === key) state.snapNote = null;
   state.settings[i] = { ...state.settings[i], [key]: value };
   session.saveSettings(state.levelId, state.cargoId, variantKey(), state.settings);
-  session.log('set', { level: state.levelId, node: i, machine: state.level.nodes[i], key, from: old, to: value });
+  session.log('set', { level: state.levelId, node: i, machine: state.level.nodes[i], key, from: old, to: value, via, ...(typed != null && typed !== value ? { typed } : {}) });
   coachEvent({ type: 'set', node: i });
   state.status[i] = 'untested'; state.measured[i] = null;
   sound.play('click');
   rebuild(i);
   renderPanel(); renderChips(); updateTagClasses();
-  const focusEl = $(`#v-${key}`); if (focusEl && document.activeElement?.closest?.('.stepper')?.dataset.key === key) focusEl.focus();
+  const focusId = via === 'typed' ? `#t-${key}` : via === 'slider' ? `#v-${key}` : null;
+  if (focusId) $(focusId)?.focus();
 }
 
 function selectNode(i) {

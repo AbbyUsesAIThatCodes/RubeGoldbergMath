@@ -57,7 +57,7 @@ await check('first visit explains the game, asks for no personal information, an
   await page.click('#start-go');
   await page.locator('#start-dialog').waitFor({ state: 'hidden' });
   assert.match(await page.locator('#session-id').innerText(), /^GC-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-  assert.equal(await page.locator('input:not([type=checkbox]):not([type=range]):not([type=search])').count(), 0, 'no free-text inputs anywhere');
+  assert.equal(await page.locator('input:not([type=checkbox]):not([type=range]):not([type=search]):not(.num)').count(), 0, 'no free-text inputs anywhere (setting boxes accept numbers only)');
   await page.screenshot({ path: path.join(out, 'learn-1366x768.png') });
 });
 
@@ -71,6 +71,21 @@ await check('tutorial coach advances as the student works', async () => {
   const step = await page.evaluate(() => window.__app.state.coachStep);
   assert.equal(step, 3, `coach step ${step}`);
   await page.screenshot({ path: path.join(out, 'panel-1366x768.png') });
+});
+
+await check('the panel has three sections and typed values snap to real choices', async () => {
+  assert.equal(await page.locator('#panel .psec').count(), 3);
+  assert.ok(await page.locator('#panel .psec-machine #test-part').count() === 1, 'Test This Part is in the machine section');
+  const box = page.locator('#t-fulcrum');
+  await box.fill('');
+  await box.type('11x2 cm');
+  assert.equal(await box.inputValue(), '112', 'letters are dropped as they are typed');
+  await box.press('Enter');
+  assert.equal(await page.evaluate(() => window.__app.state.settings[0].fulcrum), 100);
+  assert.match(await page.locator('#note-fulcrum').innerText(), /steps of 25, so 112 became 100 cm/);
+  await page.locator('#panel details[data-fold="math"] > summary').click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('great-contraption/prefs/v1')).fold?.math === false, null, { timeout: 3000 });
+  await page.locator('#panel details[data-fold="math"] > summary').click();
 });
 
 await check('testing a correct part succeeds and marks it green', async () => {
