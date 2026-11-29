@@ -1,0 +1,64 @@
+# Teacher Guide
+
+## Classroom Flow
+
+1. Students open the game, type their name (first name and last initial works well) and class period.
+2. **Learn** first. The tutorial waits for each action: open the lever, move the fulcrum, test it, then the pulley, then the rack and pinion, then a full run.
+3. **Challenge Level 1, 2, 3.** The math box shows each formula with the student's own numbers plugged in, but the answer is a "?" until they test that part or press **Show My Math (Hint)**. Hints are logged.
+4. Students switch passengers to get new numbers: the llama (96 N) needs far more effort force than the ping-pong ball (12 N).
+5. At the end of class: **Download My Log**, then turn in the `.gclog` file.
+
+**Speed:** ½×, 1×, 2×, and 4× buttons. Level 3 takes about two minutes at 1×.
+**Accessibility:** everything works with a keyboard; vocabulary terms open definition cards with mouse, keyboard focus, or touch; Reduced Motion turns off camera swoops and effects; Mute turns off sounds.
+
+## The Math In Each Machine
+
+Every lift has a yellow ruler, a red target mark, and a doorway. A lift is accepted within about **4 cm** of the doorway height; the physics, not a rule, decides this.
+
+| Machine | Givens | Student Sets | Works When |
+| --- | --- | --- | --- |
+| Seesaw Lift (1st class) | Effort weight E, effort drop d, beam 300 cm, doorway H, load W | Effort arm Le (load arm = 300 − Le) | E > W × Ll ÷ Le **and** d × Ll ÷ Le = H |
+| Winch Wheelbarrow (2nd class) | Winch force F, pull d, carrier-to-winch 50 cm | Load arm Ll (effort arm = Ll + 50) | F > W × Ll ÷ Le **and** d × Ll ÷ Le = H |
+| Piston Flipper (3rd class) | Piston force F, stroke s, load arm 200 cm | Effort arm Le | F > W × 200 ÷ Le **and** s × 200 ÷ Le = H |
+| Block And Tackle | Counterweight E, drop d | Strands n | n × E > W **and** d ÷ n = H |
+| Sandbag Elevator | Strands n, bucket, bag weight | Number of bags | E > W ÷ n, and not so much that the car passes 1 m/s (roughly E ≤ 1.2 × W ÷ n) |
+| Motor Hoist | Motor force F | Strands n and rope length L | n × F > W **and** L ÷ n = H |
+| Rack And Pinion | Motor turns N, rack travel per pinion turn T, motor push F₀ | Driver and driven teeth | GR = driven ÷ driver; N ÷ GR × T = H **and** F₀ × GR > W |
+| Compound Gear Lift | Same as above | Gears A, B, C, D | GR = (B ÷ A) × (D ÷ C), same rule |
+| Hole Aligner | Motor turns, when each hole first reaches the tube | Top (driver) and bottom (driven) teeth | When the top gear has turned t (a time its hole is under the tube), the bottom plate has turned t ÷ GR, and that must also be a time its hole is under the tube |
+| Sorting Wheel | Crank turns N, exit door position q | Crank (driver) and wheel (driven) teeth | N ÷ GR leaves exactly q of a turn left over (for example 1 3/8 turns stops at 3/8) |
+
+Several machines have more than one correct answer (for example 12:24 and 16:32 are both 1:2). All correct answers work.
+
+### Why Each Student Has Different Numbers
+
+The session ID seeds every puzzle. The machine types and level layouts are the same for everyone, but targets, weights, strokes, motor turns, and hole or exit positions differ. A copied setting usually fails. Changing the passenger also changes the numbers.
+
+## Reading Logs
+
+Open `teacher/LogReader.html` from the repository (or a copy on your computer) in Chrome or Edge. Drag in any number of `.gclog` files.
+
+| Status | Meaning |
+| --- | --- |
+| **Verified** | Unchanged since the game saved it, with a complete event chain |
+| **Check** | Edited, events removed, a session ID shared with another file, or identical activity to another file |
+| **Note** | The visible name line was changed, or a very long log was trimmed |
+| **Not Valid** | Not a log file, or its signature does not match |
+
+Columns show active minutes (gaps over 5 minutes are not counted), and for each level which passengers were completed plus tests, runs, and hints. **Timeline** shows every recorded action in plain English. **Download Summary (CSV)** makes a gradebook-friendly sheet.
+
+From a terminal: `npm run read-log -- path\to\*.gclog --timeline`.
+
+### What The Log Can And Cannot Prove
+
+* It proves what happened in **one browser session**: the ID lives in that browser's storage. Clearing site data or using a different computer starts a new ID; that shows up as a different ID in the reader.
+* The seal stops casual editing. Someone who studies the game's source code could forge a log; this is a deterrent, not bank-grade security.
+* Two students on one computer account share one session. School Chromebooks with individual logins avoid this.
+
+## Honest Limits Of The Simulation
+
+* The passenger is a real 2D physics body: gravity, bouncing, friction, rolling, and a little air drag and rolling resistance.
+* Machines are **ideal**: no friction, massless beams and ropes, a counterbalanced carrier. That keeps the classroom formulas exact.
+* Weights are rounded classroom numbers (a real ping-pong ball weighs about 0.03 N) and sizes are cartoon-scaled.
+* The levers use a guide rail so the carrier rises straight up; its rise equals the beam end's vertical travel.
+* The overspeed brake is a real elevator safety idea, simplified to a fixed 1 m/s limit.

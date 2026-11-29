@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "game": "The Great Contraption",
+  "repo": "RubeGoldbergMath",
+  "version": "0.1.0",
+  "releaseStatus": "development",
+  "codename": "Unassigned",
+  "codenameNote": "No codename has been accepted yet; Unassigned is an explicit placeholder.",
+  "scope": "release",
+  "ordinal": 1,
+  "builtAtUtc": "2026-11-29T18:12:43.729Z",
+  "sourceRevision": "fa57905ce1921374ed0ff65a05665964261102c0",
+  "sourceDirty": false,
+  "sourceFingerprint": "6a854f33cdd07f134ed8c7adc92a1268dc79b26f0bbfefa78e06aac57fd4548e",
+  "target": "web",
+  "fullId": "0.1.0_Unassigned_release_build-001_20261129T181243Z_gfa57905ce192_web"
+}

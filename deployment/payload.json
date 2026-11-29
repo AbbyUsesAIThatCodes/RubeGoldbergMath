@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "repo": "RubeGoldbergMath",
+  "buildId": "0.1.0_Unassigned_release_build-001_20261129T181243Z_gfa57905ce192_web",
+  "runtimeRevision": "fa57905ce1921374ed0ff65a05665964261102c0",
+  "manifest": "build-manifest.json",
+  "policy": "Deploy exactly these locally verified bytes. No compilation or dependency install during publication. Teacher tools are never part of the payload.",
+  "files": [
+    {
+      "path": ".nojekyll",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app.js",
+      "bytes": 672608,
+      "sha256": "c4c83fdbd92d24e7412396c84a45c91c9ae3072956ed27ab941e51abdf43aa73"
+    },
+    {
+      "path": "build-manifest.json",
+      "bytes": 627,
+      "sha256": "57d828cf45c1c5cfd5c244fe8de643ebe022eead1217e5d2de663683553c4759"
+    },
+    {
+      "path": "favicon.svg",
+      "bytes": 406,
+      "sha256": "035b6d303408c5c8544b03ee36b443a4d667b68e3683a7ed56330c0bd58c0968"
+    },
+    {
+      "path": "fonts/comic-neue-bold.woff2",
+      "bytes": 18772,
+      "sha256": "0c1d3e1eaa4f7b42cd9db94b4dd66ad552f827b2fe008956cbea53775448ba82"
+    },
+    {
+      "path": "fonts/comic-neue-regular.woff2",
+      "bytes": 19136,
+      "sha256": "30032375de9172d3d74f03e435544f19b40f09dce208204ee9b9e92b29ef36b3"
+    },
+    {
+      "path": "index.html",
+      "bytes": 8580,
+      "sha256": "bd7c23ff6c290399849026e017ffde287b4bc498647c895649782688d97a92a4"
+    },
+    {
+      "path": "licenses/comic-neue-LICENSE.txt",
+      "bytes": 4314,
+      "sha256": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3"
+    },
+    {
+      "path": "licenses/three-LICENSE.txt",
+      "bytes": 1081,
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+    },
+    {
+      "path": "style.css",
+      "bytes": 13119,
+      "sha256": "04fab39fd8db6fe681ebd859680da6aac285ed896cc92eae606b2a77e9375d27"
+    }
+  ]
+}

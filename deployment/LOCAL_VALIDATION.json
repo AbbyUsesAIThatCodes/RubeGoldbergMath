@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "buildId": "0.1.0_Unassigned_release_build-001_20261129T181243Z_gfa57905ce192_web",
+  "runtimeRevision": "fa57905ce1921374ed0ff65a05665964261102c0",
+  "validatedAtUtc": "2026-11-29T18:12:48.924Z",
+  "unitTests": "npm test passed",
+  "browserChecks": [
+    {
+      "name": "page loads with a build ID and no errors",
+      "ok": true
+    },
+    {
+      "name": "first visit asks for a name and shows a unique session ID",
+      "ok": true
+    },
+    {
+      "name": "tutorial coach advances as the student works",
+      "ok": true
+    },
+    {
+      "name": "testing a correct part succeeds and marks it green",
+      "ok": true
+    },
+    {
+      "name": "a wrong setting makes the passenger fall and explains why",
+      "ok": true
+    },
+    {
+      "name": "Level 1 runs end to end with the llama",
+      "ok": true
+    },
+    {
+      "name": "Challenge mode hides the math until a hint is requested",
+      "ok": true
+    },
+    {
+      "name": "every machine renders in Free Play",
+      "ok": true
+    },
+    {
+      "name": "vocabulary cards and the searchable reference work",
+      "ok": true
+    },
+    {
+      "name": "Download My Log saves a sealed file the teacher can verify",
+      "ok": true
+    },
+    {
+      "name": "the session ID survives a reload",
+      "ok": true
+    },
+    {
+      "name": "smaller screens: 1280x720 and a narrow tablet",
+      "ok": true
+    },
+    {
+      "name": "no console or page errors during the whole session",
+      "ok": true
+    }
+  ],
+  "browser": "C:\\Users\\chang\\AppData\\Local\\ms-playwright\\chromium-1243\\chrome-win64\\chrome.exe"
+}

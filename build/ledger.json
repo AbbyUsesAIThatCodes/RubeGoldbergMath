@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "attempts": [
+    {
+      "key": "local-abigail/1",
+      "scope": "local-abigail",
+      "ordinal": 1,
+      "status": "success",
+      "reservedAtUtc": "2026-11-29T18:06:01.046Z",
+      "fullId": "0.1.0_Unassigned_local-abigail_build-001_20261129T180601Z_g3d2fd431f8d1_dirty-597d0c33_web",
+      "sourceRevision": "3d2fd431f8d1d3c3046e65043a304f888603bd62",
+      "completedAtUtc": "2026-11-29T18:06:01.127Z"
+    },
+    {
+      "key": "local-abigail/2",
+      "scope": "local-abigail",
+      "ordinal": 2,
+      "status": "success",
+      "reservedAtUtc": "2026-11-29T18:11:58.594Z",
+      "fullId": "0.1.0_Unassigned_local-abigail_build-002_20261129T181158Z_g3d2fd431f8d1_dirty-c42f5c84_web",
+      "sourceRevision": "3d2fd431f8d1d3c3046e65043a304f888603bd62",
+      "completedAtUtc": "2026-11-29T18:11:58.673Z"
+    },
+    {
+      "key": "release/1",
+      "scope": "release",
+      "ordinal": 1,
+      "status": "success",
+      "reservedAtUtc": "2026-11-29T18:12:43.726Z",
+      "fullId": "0.1.0_Unassigned_release_build-001_20261129T181243Z_gfa57905ce192_web",
+      "sourceRevision": "fa57905ce1921374ed0ff65a05665964261102c0",
+      "completedAtUtc": "2026-11-29T18:12:43.805Z"
+    }
+  ]
+}

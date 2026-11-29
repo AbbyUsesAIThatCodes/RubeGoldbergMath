@@ -1,0 +1,176 @@
+// Browser checks against a built site (default: dist/). Run: npm run build && npm run test:browser
+// Saves screenshots and a JSON report to artifacts/.
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import assert from 'node:assert/strict';
+import { openLog } from '../src/log/codec.js';
+
+const root = path.resolve(process.env.SITE_DIR || 'dist');
+const out = path.resolve('artifacts');
+await mkdir(out, { recursive: true });
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+const server = createServer(async (req, res) => {
+  let url = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (url.endsWith('/')) url += 'index.html';
+  try { const f = path.resolve(root, '.' + url); if (!f.startsWith(root)) throw 0; res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); res.end(await readFile(f)); } catch { res.writeHead(404); res.end(); }
+}).listen(0);
+const base = `http://localhost:${server.address().port}/`;
+
+async function findChromium() {
+  if (process.env.BROWSER_PATH) return process.env.BROWSER_PATH;
+  if (existsSync(chromium.executablePath())) return undefined;
+  const dir = path.join(os.homedir(), 'AppData/Local/ms-playwright');
+  const builds = existsSync(dir) ? (await readdir(dir)).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse() : [];
+  for (const b of builds) { const p = path.join(dir, b, 'chrome-win64', 'chrome.exe'); if (existsSync(p)) return p; }
+  return undefined;
+}
+const executablePath = await findChromium();
+const browser = await chromium.launch({ executablePath, args: process.env.BROWSER_SOFTWARE_GL ? ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] : ['--enable-unsafe-swiftshader'] });
+const report = { base, executablePath: executablePath ?? 'playwright default', checks: [] };
+const check = async (name, fn) => {
+  const t0 = Date.now();
+  try { await fn(); report.checks.push({ name, ok: true, ms: Date.now() - t0 }); console.log(`✔ ${name}`); }
+  catch (e) { report.checks.push({ name, ok: false, error: String(e?.message ?? e) }); console.log(`✖ ${name}\n   ${e?.message ?? e}`); }
+};
+
+const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, acceptDownloads: true });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+await check('page loads with a build ID and no errors', async () => {
+  await page.goto(base);
+  await page.waitForFunction(() => window.__app && document.querySelector('#scene canvas'));
+  const id = await page.getAttribute('meta[name=build-id]', 'content');
+  assert.ok(id && id.includes('_web'), `build id ${id}`);
+  assert.equal(await page.locator('h1').innerText(), 'The Great Contraption');
+});
+
+await check('first visit asks for a name and shows a unique session ID', async () => {
+  await page.locator('#start-dialog').waitFor({ state: 'visible' });
+  const sid = await page.locator('#start-session').innerText();
+  assert.match(sid, /^GC-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  await page.fill('#name-input', 'Browser Tester');
+  await page.fill('#period-input', '7');
+  await page.click('#start-go');
+  await page.locator('#start-dialog').waitFor({ state: 'hidden' });
+  assert.match(await page.locator('#edit-name').innerText(), /Browser Tester/);
+  await page.screenshot({ path: path.join(out, 'learn-1366x768.png') });
+});
+
+await check('tutorial coach advances as the student works', async () => {
+  await page.locator('#coach').waitFor();
+  assert.match(await page.locator('#coach').innerText(), /step 1 of/i);
+  await page.click('#coach-next');
+  await page.locator('.node-tag').first().click();
+  await page.locator('#panel').waitFor();
+  await page.locator('#panel .stepper button[data-step="1"]').first().click();
+  const step = await page.evaluate(() => window.__app.state.coachStep);
+  assert.equal(step, 3, `coach step ${step}`);
+  await page.screenshot({ path: path.join(out, 'panel-1366x768.png') });
+});
+
+await check('testing a correct part succeeds and marks it green', async () => {
+  await page.evaluate(() => { const A = window.__app; const ans = A.state.configs[0].answer; for (const [k, v] of Object.entries(ans)) A.setVar(0, k, v); });
+  await page.click('#test-part');
+  const r = await page.evaluate(() => window.__advance(30));
+  assert.equal(r.status, 'success', JSON.stringify(r));
+  await page.locator('#result.good').waitFor();
+  assert.ok(await page.locator('.node-tag.pass').count() >= 1);
+});
+
+await check('a wrong setting makes the passenger fall and explains why', async () => {
+  await page.evaluate(() => { const A = window.__app; document.querySelector('#result').hidden = true; const v = A.state.sim.nodes; const opts = [75, 100, 125, 150, 175, 200, 225]; const ans = A.state.configs[0].answer.fulcrum; A.setVar(0, 'fulcrum', opts.find((o) => Math.abs(o - ans) >= 50)); });
+  await page.click('#test-part');
+  const r = await page.evaluate(() => window.__advance(30));
+  assert.equal(r.status, 'fail');
+  const text = await page.locator('#result').innerText();
+  assert.match(text, /Not Quite|wall|weight|lift/i);
+});
+
+await check('Level 1 runs end to end with the llama', async () => {
+  await page.evaluate(() => { const A = window.__app; A.setMode('challenge', 'level1'); A.switchCargo('llama'); A.state.configs.forEach((c, i) => { for (const [k, v] of Object.entries(c.answer)) A.setVar(i, k, v); }); });
+  await page.click('#run');
+  const r = await page.evaluate(() => window.__advance(200));
+  assert.equal(r.status, 'success', JSON.stringify(r));
+  await page.locator('#result.good').waitFor();
+  assert.match(await page.locator('#result').innerText(), /Complete/);
+  await page.screenshot({ path: path.join(out, 'level1-complete.png') });
+});
+
+await check('Challenge mode hides the math until a hint is requested', async () => {
+  await page.evaluate(() => { document.querySelector('#result').hidden = true; window.__app.loadLevel('level2'); window.__app.selectNode(2); });
+  const math = await page.locator('#panel .math').innerText();
+  assert.match(math, /\?/);
+  await page.click('#reveal');
+  assert.doesNotMatch(await page.locator('#panel .math .ma').innerText(), /\?$/);
+  await page.screenshot({ path: path.join(out, 'challenge-panel.png') });
+});
+
+await check('every machine renders in Free Play', async () => {
+  for (const t of ['seesaw', 'wheelbarrow', 'flipper', 'tackle', 'elevator', 'hoist', 'rack', 'rack2', 'holes', 'wheel']) {
+    await page.evaluate((type) => { window.__app.state.mode = 'free'; window.__app.loadLevel(`free-${type}`); window.__app.selectNode(0); }, t);
+    await page.waitForTimeout(150);
+    assert.ok(await page.locator('#panel .diagram svg').count() === 1, `${t} diagram`);
+  }
+  await page.screenshot({ path: path.join(out, 'free-wheel.png') });
+});
+
+await check('vocabulary cards and the searchable reference work', async () => {
+  await page.evaluate(() => window.__app.setMode('learn'));
+  await page.locator('#coach .term').first().click();
+  await page.locator('.term-card').first().waitFor();
+  await page.locator('.term-card .ref-link').first().click();
+  await page.locator('#reference-dialog').waitFor({ state: 'visible' });
+  await page.fill('#ref-search', 'strand');
+  assert.match(await page.locator('#ref-body').innerText(), /Supporting Strand/);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+});
+
+await check('Download My Log saves a sealed file the teacher can verify', async () => {
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#download-log')]);
+  assert.match(dl.suggestedFilename(), /^GreatContraption_Browser-Tester_GC-.*\.gclog$/);
+  const file = path.join(out, dl.suggestedFilename());
+  await dl.saveAs(file);
+  const text = await readFile(file, 'utf8');
+  assert.ok(!text.includes('test-part'), 'log body is not plain text');
+  const r = await openLog(text);
+  assert.equal(r.ok, true, r.error); assert.equal(r.chainOk, true);
+  const types = new Set(r.record.events.map((e) => e.type));
+  for (const t of ['session-start', 'student-name', 'select', 'set', 'test-part', 'run', 'level-complete', 'hint']) assert.ok(types.has(t), `log has ${t}`);
+  assert.equal(r.record.name, 'Browser Tester');
+});
+
+await check('the session ID survives a reload', async () => {
+  const before = await page.locator('#session-id').innerText();
+  await page.reload();
+  await page.waitForFunction(() => window.__app);
+  assert.equal(await page.locator('#session-id').innerText(), before);
+  assert.equal(await page.locator('#start-dialog').isVisible(), false);
+});
+
+await check('smaller screens: 1280x720 and a narrow tablet', async () => {
+  for (const [w, h] of [[1280, 720], [820, 1180]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(300);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert.equal(overflow, false, `horizontal overflow at ${w}`);
+    await page.screenshot({ path: path.join(out, `layout-${w}x${h}.png`) });
+  }
+});
+
+await check('no console or page errors during the whole session', async () => {
+  const real = errors.filter((e) => !/WebGL|GPU|swiftshader/i.test(e));
+  assert.deepEqual(real, []);
+});
+
+await writeFile(path.join(out, 'browser-report.json'), JSON.stringify(report, null, 2));
+await browser.close(); server.close();
+const failed = report.checks.filter((c) => !c.ok).length;
+console.log(`\n${report.checks.length - failed}/${report.checks.length} browser checks passed. Screenshots in artifacts/.`);
+process.exit(failed ? 1 : 0);

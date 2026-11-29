@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="build-id" content="0.1.0_Unassigned_release_build-001_20261129T181243Z_gfa57905ce192_web">
+<meta name="theme-color" content="#163b39">
+<title>The Great Contraption</title>
+<meta name="description" content="Build a chain-reaction machine from levers, pulleys, and gears. Use mechanical advantage and gear ratios to carry a ping-pong ball, a chicken, or a llama to the goal.">
+<link rel="icon" href="./favicon.svg">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main id="app" aria-label="The Great Contraption">
+  <div id="stage"><div id="scene"><p class="loading">Setting up the workshop…</p></div><div id="tags" aria-label="Machine labels"></div></div>
+
+  <header id="top">
+    <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="14" cy="22" r="9" fill="#d49a2a" stroke="#163b39" stroke-width="2"/><circle cx="14" cy="22" r="3" fill="#163b39"/><circle cx="29" cy="14" r="6" fill="#2f7fb5" stroke="#163b39" stroke-width="2"/><path d="M4 35 L36 30" stroke="#7d52a8" stroke-width="4" stroke-linecap="round"/><path d="M20 35 l-5 4 h10z" fill="#7d52a8"/></svg></span>
+      <div><h1>The Great Contraption</h1><small id="brand-sub">Mechanical Advantage &amp; Gear Ratios</small></div></div>
+    <nav class="modes" aria-label="Game mode">
+      <button data-mode="free" aria-pressed="false">Free Play</button>
+      <button data-mode="learn" aria-pressed="true">Learn</button>
+      <button data-mode="challenge" aria-pressed="false">Challenge</button>
+    </nav>
+    <div class="actions">
+      <button id="open-reference">Reference</button>
+      <button id="open-help">How To Play</button>
+      <button id="fullscreen" aria-label="Full screen">⛶ Full Screen</button>
+    </div>
+  </header>
+
+  <section id="levelbar" class="glass" aria-label="Level and passenger">
+    <div class="level-name"><span class="eyebrow" id="level-sub">Tutorial</span><strong id="level-title">Getting Started</strong></div>
+    <button id="change-level" class="small">Change Level</button>
+    <div class="cargo-pick" role="radiogroup" aria-label="Passenger">
+      <button data-cargo="ball" role="radio" aria-checked="true"><span aria-hidden="true">🏓</span> Ping-Pong Ball <small>12 N</small></button>
+      <button data-cargo="chicken" role="radio" aria-checked="false"><span aria-hidden="true">🐔</span> Chicken <small>24 N</small></button>
+      <button data-cargo="llama" role="radio" aria-checked="false"><span aria-hidden="true">🦙</span> Llama <small>96 N</small></button>
+    </div>
+    <div id="chips" class="chips" aria-label="Machines in order"></div>
+  </section>
+
+  <aside id="coach" class="glass side-card" hidden aria-live="polite"></aside>
+  <aside id="panel" class="glass side-card" hidden aria-label="Machine settings"></aside>
+
+  <section id="result" class="glass" hidden role="status" aria-live="assertive"></section>
+
+  <section id="actionbar" class="glass" aria-label="Run controls">
+    <button id="run" class="primary big">▶ Run The Whole Machine</button>
+    <button id="reset">↺ Reset</button>
+    <div class="speed" role="group" aria-label="Speed">
+      <span>Speed</span>
+      <button data-speed="0.5" aria-pressed="false">½×</button><button data-speed="1" aria-pressed="true">1×</button><button data-speed="2" aria-pressed="false">2×</button><button data-speed="4" aria-pressed="false">4×</button>
+    </div>
+    <div class="camera" role="group" aria-label="Camera">
+      <button id="cam-home" title="See the whole contraption">Home View</button>
+      <button id="cam-follow" aria-pressed="true" title="Follow the passenger during runs">Follow</button>
+      <button id="cam-side" title="Look straight at the side">Side View</button>
+      <button id="cam-out" aria-label="Zoom out">−</button><button id="cam-in" aria-label="Zoom in">+</button>
+    </div>
+  </section>
+  <p id="status" aria-live="polite"></p>
+
+  <footer id="footer">
+    <div class="who"><button id="edit-name" class="link">Name</button> · <span>Session <b id="session-id" class="selectable">…</b></span></div>
+    <button id="download-log" class="primary small">⬇ Download My Log</button>
+    <label><input type="checkbox" id="reduced"> Reduced Motion</label>
+    <label><input type="checkbox" id="mute"> Mute</label>
+    <button id="build-details" class="small">Build Details</button>
+  </footer>
+</main>
+
+<dialog id="start-dialog" aria-labelledby="start-title">
+  <p class="eyebrow">The Great Contraption</p>
+  <h2 id="start-title">Welcome, Engineer!</h2>
+  <p>Type your name so your teacher knows whose log this is.</p>
+  <form method="dialog" id="start-form">
+    <label>Your Name <input id="name-input" autocomplete="off" maxlength="60" required placeholder="First name and last initial"></label>
+    <label>Class Period <input id="period-input" autocomplete="off" maxlength="20" placeholder="Optional"></label>
+    <p class="session-line">Your session ID is <b id="start-session" class="selectable">…</b>. It is saved in this browser.</p>
+    <button class="primary big" id="start-go">Start Building</button>
+  </form>
+</dialog>
+
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <button class="dialog-close corner" aria-label="Close">×</button>
+  <p class="eyebrow">How To Play</p>
+  <h2 id="help-title">Get The Passenger To The Goal</h2>
+  <ol>
+    <li><b>Pick a passenger.</b> The ping-pong ball weighs 12 N, the chicken 24 N, and the llama 96 N. Heavier passengers need more effort force, so the numbers change.</li>
+    <li><b>Click a machine</b> (or its number tag) to open it. Change its settings with the − and + buttons or the slider.</li>
+    <li><b>Read The Math.</b> Each machine shows its mechanical advantage or gear ratio. Use it to predict what will happen.</li>
+    <li><b>Test This Part</b> runs only that machine. When it works, its tag turns green.</li>
+    <li><b>Run The Whole Machine</b> sends the passenger through every machine. If one part is wrong, the passenger falls, gets stuck, or goes flying, and the game tells you why.</li>
+  </ol>
+  <p><b>Look around:</b> drag to orbit, right-drag to slide, scroll or pinch to zoom. Home View shows everything. Follow keeps the camera on the passenger.</p>
+  <p><b>Modes:</b> <b>Learn</b> is a guided tutorial. <b>Challenge</b> has three levels; the math answers stay hidden until you test a part or press Show My Math. <b>Free Play</b> lets you try any machine.</p>
+  <p><b>Your log:</b> the game records what you try. Press <b>Download My Log</b> and turn in the file. Your numbers are different from your classmates' numbers, so do your own math!</p>
+  <p class="fine">About the physics: the passenger is a rolling ball (or rides in a clear rolling pod) with gravity, bouncing, friction, and a little air drag. The machines are ideal (no friction) so the math is exact. Weights are rounded classroom numbers and sizes are cartoon-scaled.</p>
+  <button class="primary dialog-close">Back To The Workshop</button>
+</dialog>
+
+<dialog id="reference-dialog" class="wide" aria-labelledby="ref-title">
+  <button class="dialog-close corner" aria-label="Close">×</button>
+  <p class="eyebrow">Reference</p>
+  <h2 id="ref-title">Words And Formulas</h2>
+  <input id="ref-search" type="search" placeholder="Search: gear, strand, effort…" aria-label="Search the reference">
+  <div id="ref-body"></div>
+  <p class="fine">Definitions are original plain-language explanations written for this game, not official PLTW glossary text.</p>
+</dialog>
+
+<dialog id="level-dialog" class="wide" aria-labelledby="level-dialog-title">
+  <button class="dialog-close corner" aria-label="Close">×</button>
+  <p class="eyebrow" id="level-dialog-eyebrow">Challenge</p>
+  <h2 id="level-dialog-title">Choose A Level</h2>
+  <div id="level-cards" class="cards"></div>
+</dialog>
+
+<dialog id="build-dialog" aria-labelledby="build-title">
+  <button class="dialog-close corner" aria-label="Close">×</button>
+  <p class="eyebrow">Build Details</p>
+  <h2 id="build-title">About This Copy</h2>
+  <pre id="build-info" class="selectable"></pre>
+  <button class="primary dialog-close">Close</button>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>The Great Contraption needs JavaScript turned on.</noscript>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
