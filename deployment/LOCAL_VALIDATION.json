@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "status": "passed",
-  "buildId": "0.1.0_Unassigned_release_build-003_20261129T185327Z_ge04090978906_web",
-  "runtimeRevision": "e0409097890655843889f58ea49362141ae673fc",
-  "validatedAtUtc": "2026-11-29T18:53:33.149Z",
+  "buildId": "0.1.0_Unassigned_release_build-004_20261129T193510Z_g924a05a80562_web",
+  "runtimeRevision": "924a05a805622ad41cecf1e037ae8a1e74d66f6a",
+  "validatedAtUtc": "2026-11-29T19:35:16.975Z",
   "unitTests": "npm test passed",
   "browserChecks": [
     {
@@ -16,6 +16,10 @@
     },
     {
       "name": "tutorial coach advances as the student works",
+      "ok": true
+    },
+    {
+      "name": "the panel has three sections and typed values snap to real choices",
       "ok": true
     },
     {

@@ -185,3 +185,24 @@ pre{white-space:pre-wrap;font-family:inherit;background:#f3f0e2;border-radius:10
 @media (max-width:1250px){.camera #cam-side{display:none}.speed span{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .reduced *{transition:none!important;animation:none!important}
+
+/* Machine panel: three clearly separate sections */
+#panel{padding:8px}
+.psec{border-radius:14px;padding:10px 12px;margin:0 0 8px}
+.psec:last-child{margin-bottom:0}
+.psec-machine{background:#fff;border:1px solid #dde5d8;border-top:6px solid var(--fam)}
+.psec-example{background:#fbf6e9;border:1px solid #e7dbbd}
+#panel .math{background:#eaf3f7;border:1px solid #c9dde6;margin:0}
+.psec > summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;align-items:center;gap:8px;border-radius:8px;padding:2px 0}
+.psec > summary::-webkit-details-marker{display:none}
+.psec > summary::before{content:'▸';display:inline-block;transition:transform .15s;color:#4f6f64}
+.psec[open] > summary::before{transform:rotate(90deg)}
+.psec[open] > summary{margin-bottom:6px}
+.psec-example .diagram{margin:0}
+.numbox{display:inline-flex;align-items:center;gap:4px;background:#fff;border:2px solid #c9d8cf;border-radius:10px;padding:2px 8px 2px 4px}
+.numbox:focus-within{border-color:#2aa395}
+.numbox input.num{width:58px;border:0;outline:none;font-size:19px;font-weight:700;text-align:center;background:transparent;padding:4px 0}
+.numbox .unit{font-size:14px;color:#4f6f64}
+.snap-note{font-size:13px!important;color:#7a5a06;margin:3px 0 0!important;min-height:0}
+.snap-note:empty{display:none}
+#test-part{width:100%;margin-top:10px}
