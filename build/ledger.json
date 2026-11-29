@@ -200,6 +200,26 @@
       "fullId": "0.1.0_Unassigned_local-abigail_build-014_20261129T205015Z_ge3a2cb1e5ab7_dirty-67fddc5d_web",
       "sourceRevision": "e3a2cb1e5ab791cf9ec9947b63a2875639c2dada",
       "completedAtUtc": "2026-11-29T20:50:15.694Z"
+    },
+    {
+      "key": "release/7",
+      "scope": "release",
+      "ordinal": 7,
+      "status": "success",
+      "reservedAtUtc": "2026-11-29T20:57:17.940Z",
+      "fullId": "0.1.0_Unassigned_release_build-007_20261129T205717Z_gd5c773c31de9_web",
+      "sourceRevision": "d5c773c31de92fd4f75ef7c35d586b2f54ffe09c",
+      "completedAtUtc": "2026-11-29T20:57:18.085Z"
+    },
+    {
+      "key": "local-abigail/15",
+      "scope": "local-abigail",
+      "ordinal": 15,
+      "status": "success",
+      "reservedAtUtc": "2026-11-29T20:57:55.635Z",
+      "fullId": "0.1.0_Unassigned_local-abigail_build-015_20261129T205755Z_gd5c773c31de9_dirty-08248e72_web",
+      "sourceRevision": "d5c773c31de92fd4f75ef7c35d586b2f54ffe09c",
+      "completedAtUtc": "2026-11-29T20:57:55.730Z"
     }
   ]
 }
