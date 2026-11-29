@@ -14,14 +14,14 @@ function rackMachine({ type, title, subtitle, compound }) {
   const driven = compound ? [12, 24, 36, 48] : [12, 24, 36, 48];
   const vars = compound
     ? [
-      { key: 'driverA', label: 'Gear A (Driver)', help: 'Teeth on the motor gear', options: drivers, unit: 'teeth' },
-      { key: 'drivenB', label: 'Gear B (Driven)', help: 'Teeth on the gear that A turns', options: driven, unit: 'teeth' },
-      { key: 'driverC', label: 'Gear C (Driver)', help: 'Teeth on the gear sharing a shaft with B', options: drivers, unit: 'teeth' },
-      { key: 'drivenD', label: 'Gear D (Driven)', help: 'Teeth on the gear that turns the pinion', options: driven, unit: 'teeth' },
+      { key: 'driverA', role: 'driver', label: 'Gear A (Driver)', help: 'Teeth on the motor gear', options: drivers, unit: 'teeth' },
+      { key: 'drivenB', role: 'driven', label: 'Gear B (Driven)', help: 'Teeth on the gear that A turns', options: driven, unit: 'teeth' },
+      { key: 'driverC', role: 'driver', label: 'Gear C (Driver)', help: 'Teeth on the gear sharing a shaft with B', options: drivers, unit: 'teeth' },
+      { key: 'drivenD', role: 'driven', label: 'Gear D (Driven)', help: 'Teeth on the gear that turns the pinion', options: driven, unit: 'teeth' },
     ]
     : [
-      { key: 'driverA', label: 'Driver Gear', help: 'Teeth on the motor gear', options: drivers, unit: 'teeth' },
-      { key: 'drivenB', label: 'Driven Gear', help: 'Teeth on the gear that turns the pinion', options: driven, unit: 'teeth' },
+      { key: 'driverA', role: 'driver', label: 'Driver Gear', help: 'Teeth on the motor gear', options: drivers, unit: 'teeth' },
+      { key: 'drivenB', role: 'driven', label: 'Driven Gear', help: 'Teeth on the gear that turns the pinion', options: driven, unit: 'teeth' },
     ];
   const m = {
     type, family: 'gear', title, subtitle, compound,
@@ -61,14 +61,14 @@ function rackMachine({ type, title, subtitle, compound }) {
     explain(cfg, s, cargo) {
       const n = m.numbers(cfg, s, cargo);
       const grExpr = compound
-        ? `(B ÷ A) × (D ÷ C) = (${s.drivenB} ÷ ${s.driverA}) × (${s.drivenD} ÷ ${s.driverC})`
-        : `Driven Teeth ÷ Driver Teeth = ${s.drivenB} ÷ ${s.driverA}`;
+        ? `({driven|B} ÷ {driver|A}) × ({driven|D} ÷ {driver|C}) = ({driven|${s.drivenB}} ÷ {driver|${s.driverA}}) × ({driven|${s.drivenD}} ÷ {driver|${s.driverC}})`
+        : `{driven|Driven Teeth} ÷ {driver|Driver Teeth} = {driven|${s.drivenB}} ÷ {driver|${s.driverA}}`;
       return {
         ma: { label: 'Gear Ratio', expr: grExpr, value: `${fractionText(n.gr)}  (${compound ? ratioText(s.drivenB * s.drivenD, s.driverA * s.driverC) : ratioText(s.drivenB, s.driverA)})` },
         rows: [
-          { term: 'driven-gear', label: 'Pinion Turns', expr: `Motor Turns ÷ Gear Ratio = ${cfg.motorTurns} ÷ ${fractionText(n.gr)}`, value: `${fmt(n.pinionTurns, 2)} turns` },
-          { term: 'load-distance', label: 'Rack Lift', expr: `Pinion Turns × ${cfg.pinionTravel} cm per turn`, value: `${fmt(n.rise, 1)} cm`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
-          { term: 'effort-force', label: 'Rack Push', expr: `Motor Push × Gear Ratio = ${cfg.motorForce} N × ${fractionText(n.gr)}`, value: `${fmt(n.rackForce, 1)} N`, given: `Load: ${n.W} N`, ok: n.rackForce > n.W },
+          { term: 'driven-gear', label: 'Pinion Turns', expr: `{driver|Motor Turns} ÷ Gear Ratio = {driver|${cfg.motorTurns}} ÷ ${fractionText(n.gr)}`, value: `{driven|${fmt(n.pinionTurns, 2)} turns}` },
+          { term: 'load-distance', label: 'Rack Lift', expr: `{driven|Pinion Turns} × ${cfg.pinionTravel} cm per turn`, value: `{load|${fmt(n.rise, 1)} cm}`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
+          { term: 'effort-force', label: 'Rack Push', expr: `{effort|Motor Push} × Gear Ratio = {effort|${cfg.motorForce} N} × ${fractionText(n.gr)}`, value: `{effort|${fmt(n.rackForce, 1)} N}`, given: `{load|Load: ${n.W} N}`, ok: n.rackForce > n.W },
         ],
       };
     },
@@ -127,8 +127,8 @@ export const holes = {
   blurb: 'Two spinning plates each have a hole. The ball drops through only when both holes are under the tube at the same moment.',
   width: 2.9,
   variables: () => [
-    { key: 'driverA', label: 'Top Gear (Driver)', help: 'Teeth on the motor gear that spins the top plate', options: [16, 24, 32], unit: 'teeth' },
-    { key: 'drivenB', label: 'Bottom Gear (Driven)', help: 'Teeth on the gear that spins the bottom plate', options: [16, 24, 32, 48], unit: 'teeth' },
+    { key: 'driverA', role: 'driver', label: 'Top Gear (Driver)', help: 'Teeth on the motor gear that spins the top plate', options: [16, 24, 32], unit: 'teeth' },
+    { key: 'drivenB', role: 'driven', label: 'Bottom Gear (Driven)', help: 'Teeth on the gear that spins the bottom plate', options: [16, 24, 32, 48], unit: 'teeth' },
   ],
   generate(rng, cargo) {
     const cands = [];
@@ -160,9 +160,9 @@ export const holes = {
     const rows = [];
     for (let k = 0; t1 + k <= cfg.motorTurns + 1e-9; k++) {
       const bt = (t1 + k) / gr;
-      rows.push({ term: 'driven-gear', label: `Top Hole Arrives (${fractionText(t1 + k)} turns)`, expr: `Bottom Turns = ${fractionText(t1 + k)} ÷ ${fractionText(gr)}`, value: `${fractionText(Math.round(bt * 1000) / 1000)} turns`, given: `Bottom hole arrives at ${fractionText(b1)}, ${fractionText(b1 + 1)}, ${fractionText(b1 + 2)}… turns`, ok: Math.abs(frac(bt - b1 + 0.5) - 0.5) < 0.02 });
+      rows.push({ term: 'driven-gear', label: `Top Hole Arrives (${fractionText(t1 + k)} turns)`, expr: `{driven|Bottom Turns} = {driver|${fractionText(t1 + k)}} ÷ ${fractionText(gr)}`, value: `{driven|${fractionText(Math.round(bt * 1000) / 1000)} turns}`, given: `Bottom hole arrives at ${fractionText(b1)}, ${fractionText(b1 + 1)}, ${fractionText(b1 + 2)}… turns`, ok: Math.abs(frac(bt - b1 + 0.5) - 0.5) < 0.02 });
     }
-    return { ma: { label: 'Gear Ratio', expr: `Driven Teeth ÷ Driver Teeth = ${s.drivenB} ÷ ${s.driverA}`, value: `${fractionText(gr)}  (${ratioText(s.drivenB, s.driverA)})` }, rows };
+    return { ma: { label: 'Gear Ratio', expr: `{driven|Driven Teeth} ÷ {driver|Driver Teeth} = {driven|${s.drivenB}} ÷ {driver|${s.driverA}}`, value: `${fractionText(gr)}  (${ratioText(s.drivenB, s.driverA)})` }, rows };
   },
   build(cfg, s, cargo, ox, oy) {
     const { xt, y1, gap, holeR, speed } = HOLES;
@@ -242,8 +242,8 @@ export const wheel = {
   blurb: 'A crank turns the driver gear a set number of times. The big wheel turns with the driven gear. The exit door only opens if the pocket stops right in front of it.',
   width: 3.1,
   variables: () => [
-    { key: 'driverA', label: 'Crank Gear (Driver)', help: 'Teeth on the gear the crank turns', options: [12, 16, 24, 32], unit: 'teeth' },
-    { key: 'drivenB', label: 'Wheel Gear (Driven)', help: 'Teeth on the gear that turns the wheel', options: [16, 24, 32, 48, 64], unit: 'teeth' },
+    { key: 'driverA', role: 'driver', label: 'Crank Gear (Driver)', help: 'Teeth on the gear the crank turns', options: [12, 16, 24, 32], unit: 'teeth' },
+    { key: 'drivenB', role: 'driven', label: 'Wheel Gear (Driven)', help: 'Teeth on the gear that turns the wheel', options: [16, 24, 32, 48, 64], unit: 'teeth' },
   ],
   generate(rng, cargo) {
     const cands = [];
@@ -270,9 +270,9 @@ export const wheel = {
   explain(cfg, s) {
     const n = wheel.numbers(cfg, s);
     return {
-      ma: { label: 'Gear Ratio', expr: `Driven Teeth ÷ Driver Teeth = ${s.drivenB} ÷ ${s.driverA}`, value: `${fractionText(n.gr)}  (${ratioText(s.drivenB, s.driverA)})` },
+      ma: { label: 'Gear Ratio', expr: `{driven|Driven Teeth} ÷ {driver|Driver Teeth} = {driven|${s.drivenB}} ÷ {driver|${s.driverA}}`, value: `${fractionText(n.gr)}  (${ratioText(s.drivenB, s.driverA)})` },
       rows: [
-        { term: 'driven-gear', label: 'Wheel Turns', expr: `Crank Turns ÷ Gear Ratio = ${cfg.crankTurns} ÷ ${fractionText(n.gr)}`, value: `${fractionText(Math.round(n.wheelTurns * 1000) / 1000)} turns`, given: `Exit door: ${fractionText(cfg.exitTurns)} turn (or ${fractionText(cfg.exitTurns + 1)}, ${fractionText(cfg.exitTurns + 2)}…)`, ok: n.diffDeg <= WHEEL.pass },
+        { term: 'driven-gear', label: 'Wheel Turns', expr: `{driver|Crank Turns} ÷ Gear Ratio = {driver|${cfg.crankTurns}} ÷ ${fractionText(n.gr)}`, value: `{driven|${fractionText(Math.round(n.wheelTurns * 1000) / 1000)} turns}`, given: `Exit door: ${fractionText(cfg.exitTurns)} turn (or ${fractionText(cfg.exitTurns + 1)}, ${fractionText(cfg.exitTurns + 2)}…)`, ok: n.diffDeg <= WHEEL.pass },
       ],
     };
   },

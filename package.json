@@ -11,7 +11,8 @@
     "release": "node scripts/release.mjs",
     "read-log": "node tools/read-log.mjs",
     "build:reader": "node scripts/build-reader.mjs",
-    "soak": "node tools/soak.mjs"
+    "soak": "node tools/soak.mjs",
+    "audit:clip": "node tools/clip-audit.mjs"
   },
   "dependencies": {
     "three": "0.180.0",

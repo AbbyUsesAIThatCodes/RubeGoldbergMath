@@ -7,6 +7,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 // Ideal block-and-tackle dynamics: a falling counterweight E drives a load W
 // through n supporting strands. Returns acceleration of the load (m/s^2).
+export const PULLEY_JAM_CM = 40;
 export function tackleAccel(n, E, W) { return GRAV * (n * E - W) / (W + n * n * E); }
 
 // ---------------------------------------------------------- block and tackle
@@ -39,13 +40,14 @@ export const tackle = {
     return {
       ma: { expr: `Number of supporting strands`, value: String(n.ma) },
       rows: [
-        { term: 'effort-force', label: 'Effort Force Needed', expr: `Load ÷ MA = ${n.W} N ÷ ${n.ma}`, value: `${fmt(n.need, 1)} N`, given: `Counterweight: ${n.have} N`, ok: n.have > n.need },
-        { term: 'load-distance', label: 'Load Distance (Lift)', expr: `Effort Distance ÷ MA = ${n.effortDist} cm ÷ ${n.ma}`, value: `${fmt(n.rise, 1)} cm`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
+        { term: 'effort-force', label: 'Effort Force Needed', expr: `{load|Load} ÷ MA = {load|${n.W} N} ÷ ${n.ma}`, value: `{effort|${fmt(n.need, 1)} N}`, given: `{effort|Counterweight: ${n.have} N}`, ok: n.have > n.need },
+        { term: 'load-distance', label: 'Load Distance (Lift)', expr: `{effort|Effort Distance} ÷ MA = {effort|${n.effortDist} cm} ÷ ${n.ma}`, value: `{load|${fmt(n.rise, 1)} cm}`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
       ],
     };
   },
   build(cfg, s, cargo, ox, oy, opts = {}) {
-    const n = s.strands, E = cfg.effortWeight, W = cargo.weight, travel = cfg.effortDrop / 100 / n;
+    // The moving block jams against the top pulley ("two-blocked") 40 cm above the doorway.
+    const n = s.strands, E = cfg.effortWeight, W = cargo.weight, travel = Math.min(cfg.effortDrop / 100 / n, (cfg.targetCm + PULLEY_JAM_CM) / 100);
     let x = 0, v = 0, t = 0;
     if (opts.init?.x != null) { x = Math.min(travel, Math.max(0, opts.init.x)); v = x > 0 && x < travel ? opts.init.v ?? 0 : 0; }
     const drive = {
@@ -63,7 +65,7 @@ export const tackle = {
       initialLift: () => x,
     };
     const node = createLiftNode({ ox, oy, cx: tackle.carrierX, targetCm: cfg.targetCm, drive, hold: opts.hold, startRunning: opts.hold });
-    node.mech = { strands: n, effortDrop: cfg.effortDrop / 100 };
+    node.mech = { strands: n, effortDrop: cfg.effortDrop / 100, maxRise: (cfg.targetCm + PULLEY_JAM_CM) / 100 };
     return node;
   },
 };
@@ -84,7 +86,7 @@ export const elevator = {
   type: 'elevator', family: 'pulley', title: 'Sandbag Elevator', subtitle: 'Choose The Effort Force',
   blurb: 'Fill the bucket with sandbags: enough to lift the load, but not so much that the car speeds past 1 m/s and trips the safety brake.',
   width: 3.4, carrierX: 2.45,
-  variables: () => [{ key: 'bags', label: 'Sandbags In The Bucket', help: 'Each sandbag adds weight to the effort bucket', options: range(0, 12), unit: '' }],
+  variables: () => [{ key: 'bags', role: 'effort', label: 'Sandbags In The Bucket', help: 'Each sandbag adds weight to the effort bucket', options: range(0, 12), unit: '' }],
   generate(rng, cargo) {
     const W = cargo.weight, cands = [];
     const bagSizes = W <= 12 ? [0.5, 1, 2] : W <= 24 ? [1, 2, 3, 4] : [2, 4, 5, 6, 8];
@@ -112,9 +114,9 @@ export const elevator = {
     return {
       ma: { expr: `Number of supporting strands`, value: String(n.ma) },
       rows: [
-        { term: 'effort-force', label: 'Effort Force Needed', expr: `Load ÷ MA = ${n.W} N ÷ ${n.ma}`, value: `more than ${fmt(n.need, 1)} N`, given: `Bucket ${cfg.bucketWeight} N + ${s.bags} × ${cfg.bagWeight} N = ${fmt(n.E, 1)} N`, ok: n.E > n.need },
+        { term: 'effort-force', label: 'Effort Force Needed', expr: `{load|Load} ÷ MA = {load|${n.W} N} ÷ ${n.ma}`, value: `more than {effort|${fmt(n.need, 1)} N}`, given: `{effort|Bucket ${cfg.bucketWeight} N + ${s.bags} × ${cfg.bagWeight} N = ${fmt(n.E, 1)} N}`, ok: n.E > n.need },
         { term: 'effort-distance', label: 'Top Speed', expr: `Safety brake trips above 1 m/s`, value: `${fmt(n.topSpeed, 2)} m/s`, given: n.E > n.need ? (n.topSpeed > GOVERNOR_SPEED ? 'Too fast: lighten the bucket' : 'Safe speed') : 'Not moving', ok: n.E > n.need && n.topSpeed <= GOVERNOR_SPEED },
-        { term: 'effort-distance', label: 'Effort Distance', expr: `Load Distance × MA = ${cfg.targetCm} cm × ${n.ma}`, value: `${n.effortDist} cm`, given: 'The bucket falls this far' },
+        { term: 'effort-distance', label: 'Effort Distance', expr: `{load|Load Distance} × MA = {load|${cfg.targetCm} cm} × ${n.ma}`, value: `{effort|${n.effortDist} cm}`, given: 'The bucket falls this far' },
       ],
     };
   },
@@ -153,7 +155,7 @@ export const hoist = {
   width: 3.4, carrierX: 2.45,
   variables: () => [
     { key: 'strands', label: 'Supporting Strands', help: 'Rope strands that hold up the moving pulley block', options: [1, 2, 3, 4, 5, 6], unit: '' },
-    { key: 'rope', label: 'Rope Reeled In', help: 'How much rope the winch pulls in (the effort distance)', options: range(20, 400, 10), unit: 'cm' },
+    { key: 'rope', role: 'effort', label: 'Rope Reeled In', help: 'How much rope the winch pulls in (the effort distance)', options: range(20, 400, 10), unit: 'cm' },
   ],
   generate(rng, cargo) {
     const W = cargo.weight, cands = [];
@@ -180,13 +182,13 @@ export const hoist = {
     return {
       ma: { expr: `Number of supporting strands`, value: String(n.ma) },
       rows: [
-        { term: 'effort-force', label: 'Effort Force Needed', expr: `Load ÷ MA = ${n.W} N ÷ ${n.ma}`, value: `${fmt(n.need, 1)} N`, given: `Motor strength: ${n.have} N`, ok: n.have > n.need },
-        { term: 'load-distance', label: 'Load Distance (Lift)', expr: `Effort Distance ÷ MA = ${n.effortDist} cm ÷ ${n.ma}`, value: `${fmt(n.rise, 1)} cm`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
+        { term: 'effort-force', label: 'Effort Force Needed', expr: `{load|Load} ÷ MA = {load|${n.W} N} ÷ ${n.ma}`, value: `{effort|${fmt(n.need, 1)} N}`, given: `{effort|Motor strength: ${n.have} N}`, ok: n.have > n.need },
+        { term: 'load-distance', label: 'Load Distance (Lift)', expr: `{effort|Effort Distance} ÷ MA = {effort|${n.effortDist} cm} ÷ ${n.ma}`, value: `{load|${fmt(n.rise, 1)} cm}`, given: `Doorway: ${cfg.targetCm} cm up`, ok: liftVerdict(n.rise, cfg.targetCm) === 'pass' },
       ],
     };
   },
   build(cfg, s, cargo, ox, oy) {
-    const n = s.strands, ropeM = s.rope / 100;
+    const n = s.strands, ropeM = Math.min(s.rope / 100, n * (cfg.targetCm + PULLEY_JAM_CM) / 100); // the block jams at the top pulley
     const strong = cfg.motorForce * n > cargo.weight;
     let reeled = 0, t = 0;
     const drive = {
@@ -199,7 +201,7 @@ export const hoist = {
       visual: () => ({ reeled, strands: n, strain: !strong ? Math.sin(t * 40) * 0.004 : 0 }),
     };
     const node = createLiftNode({ ox, oy, cx: hoist.carrierX, targetCm: cfg.targetCm, drive });
-    node.mech = { strands: n };
+    node.mech = { strands: n, maxRise: (cfg.targetCm + PULLEY_JAM_CM) / 100 };
     return node;
   },
 };

@@ -13,6 +13,13 @@ import { Sound } from './ui/sound.js';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Math text may mark words and numbers with a role, e.g. {driven|24}: they are colored to match
+// the matching part in the 3D world (effort teal, load amber, fulcrum purple, driver gold, driven blue).
+const rich = (s) => esc(s).replace(/\{(effort|load|fulcrum|driver|driven)\|([^{}]*)\}/g, '<span class="role role-$1">$2</span>');
+const GIVEN_ROLE = (k) => (/^Load/.test(k) ? 'load'
+  : /^(Motor Turns|Crank Turns|Top Hole)/.test(k) ? 'driver'
+  : /^(Bottom Hole|Bottom Plate|Exit Door|Rack Per Pinion)/.test(k) ? 'driven'
+  : /Effort|Counterweight|Winch|Piston|Motor|Bucket|Sandbag/.test(k) ? 'effort' : '');
 const BUILD = globalThis.__BUILD__ ?? null;
 const PREFS = 'great-contraption/prefs/v1';
 
@@ -259,7 +266,7 @@ function renderPanel() {
     const idx = v.options.indexOf(s[v.key]);
     const unit = v.unit ? `<span class="unit">${esc(v.unit)}</span>` : '';
     const note = state.snapNote?.key === v.key && state.snapNote.node === i ? esc(state.snapNote.text) : '';
-    return `<div class="var" data-key="${v.key}"><label for="t-${v.key}">${esc(v.label)}</label><div class="help">${esc(v.help)}</div>
+    return `<div class="var ${v.role ? `role-row role-${v.role}` : ''}" data-key="${v.key}"><label for="t-${v.key}">${esc(v.label)}</label><div class="help">${esc(v.help)}</div>
       <div class="stepper" data-key="${v.key}">
         <button type="button" data-step="-1" aria-label="Less ${esc(v.label)}">−</button>
         <span class="numbox"><input id="t-${v.key}" class="num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" maxlength="6" value="${esc(s[v.key])}" aria-describedby="note-${v.key}">${unit}</span>
@@ -269,13 +276,13 @@ function renderPanel() {
   }).join('');
   const maLabel = ex.ma.label ?? 'Mechanical Advantage';
   const maTerm = maLabel === 'Gear Ratio' ? 'gear-ratio' : 'mechanical-advantage';
-  const rows = ex.rows.map((r) => `<div class="row"><span class="lbl">${TERM_FOR_LABEL[r.label] ? T(TERM_FOR_LABEL[r.label], r.label) : esc(r.label)}</span><span class="expr">${esc(r.expr)} = ${reveal ? `<span class="val ${r.ok === undefined || !showMath() && !state.revealed.has(i) ? '' : r.ok ? 'ok' : 'no'}">${esc(r.value)}</span>` : '<span class="hidden-val">?</span>'}</span>${r.given ? `<span class="given">${esc(r.given)}</span>` : ''}</div>`).join('');
+  const rows = ex.rows.map((r) => `<div class="row"><span class="lbl">${TERM_FOR_LABEL[r.label] ? T(TERM_FOR_LABEL[r.label], r.label) : esc(r.label)}</span><span class="expr">${rich(r.expr)} = ${reveal ? `<span class="val ${r.ok === undefined || !showMath() && !state.revealed.has(i) ? '' : r.ok ? 'ok' : 'no'}">${rich(r.value)}</span>` : '<span class="hidden-val">?</span>'}</span>${r.given ? `<span class="given">${rich(r.given)}</span>` : ''}</div>`).join('');
   const meas = state.measured[i];
   panel.innerHTML = `
     <section class="psec psec-machine fam-${m.family}" aria-label="The machine">
       <div class="panel-head"><div><span class="fam-badge" style="background:var(--fam)">${esc(FAMILY[m.family].title)} · Machine ${i + 1} of ${state.level.nodes.length}</span><h2>${esc(m.title)}</h2><p class="eyebrow">${esc(m.subtitle)}</p></div><button class="close" aria-label="Close machine panel">×</button></div>
       <p class="blurb">${esc(m.blurb)}</p>
-      <div class="givens">${givens(type, cfg, cargo).map(([k, v]) => `<div><span>${esc(k)}</span>${esc(v)}</div>`).join('')}</div>
+      <div class="givens">${givens(type, cfg, cargo).map(([k, v]) => `<div class="${GIVEN_ROLE(k) ? `role-given role-${GIVEN_ROLE(k)}` : ''}"><span>${esc(k)}</span>${esc(v)}</div>`).join('')}</div>
       ${vars}
       ${meas ? `<div class="measured"><b>Last test:</b> ${esc(meas)}</div>` : ''}
       <button class="primary big" id="test-part">▶ Test This Part</button>
@@ -287,7 +294,7 @@ function renderPanel() {
     </details>
     <details class="psec math" data-fold="math" ${fold.math === false ? '' : 'open'}>
       <summary><span>The Math</span></summary>
-      <div class="ma">${T(maTerm, maLabel)} = ${esc(ex.ma.expr)} = ${reveal ? `<b>${esc(ex.ma.value)}</b>` : '<span class="hidden-val">?</span>'}</div>${rows}
+      <div class="ma">${T(maTerm, maLabel)} = ${rich(ex.ma.expr)} = ${reveal ? `<b>${rich(ex.ma.value)}</b>` : '<span class="hidden-val">?</span>'}</div>${rows}
       ${!reveal ? `<button class="small" id="reveal">Show My Math (Hint)</button>` : ''}
       ${['seesaw', 'wheelbarrow', 'flipper', 'tackle', 'hoist', 'rack', 'rack2'].includes(type) ? `<p class="given fine">The doorway accepts a lift within about ${Math.floor(LIFT_WINDOW_CM)} cm.</p>` : ''}
     </details>`;
@@ -308,7 +315,12 @@ function renderPanel() {
       setVar(i, key, v.options[n], 'button');
     }));
     const range = st.querySelector('input[type=range]'), box = st.querySelector('input.num');
-    range.addEventListener('input', () => { box.value = v.options[Number(range.value)]; });
+    // Sliding shows the change in the 3D world right away; letting go records it.
+    range.addEventListener('input', () => {
+      const val = v.options[Number(range.value)];
+      box.value = val;
+      if (!state.running) previewSetting(i, key, val);
+    });
     range.addEventListener('change', () => setVar(i, key, v.options[Number(range.value)], 'slider'));
     // Numbers only: anything else is dropped as it is typed, so nothing personal can be entered.
     box.addEventListener('input', () => { const clean = box.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'); if (clean !== box.value) box.value = clean; });
@@ -654,7 +666,7 @@ function frame(now) {
 }
 
 // Test hook: advance the running simulation quickly (used by automated browser checks).
-window.__app = { loadLevel, setMode, selectNode, setVar, testPart, runAll, resetRun, switchCargo, state, session };
+window.__app = { loadLevel, setMode, selectNode, setVar, testPart, runAll, resetRun, switchCargo, state, session, MACHINES, rebuild };
 window.__advance = (seconds) => { for (let t = 0; t < seconds && state.running; t += 0.05) { state.sim.advance(0.05); handleSimEvents(); } return state.sim?.result ?? null; };
 
 wire();
