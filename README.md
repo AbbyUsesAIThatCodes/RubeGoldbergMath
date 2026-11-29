@@ -60,6 +60,7 @@ Then open http://localhost:5173/.
 | `npm run test:browser` | Playwright checks against `dist/`, with screenshots in `artifacts/` |
 | `node scripts/build-reader.mjs` | Rebuild `teacher/LogReader.html` |
 | `npm run read-log -- file.gclog --timeline` | Read logs from the command line |
+| `npm run soak` | Play every level start to finish for 300 random game codes (about 3 minutes) |
 | `npm run release` | Build and verify a Pages payload in `site/` |
 
 ## Publishing

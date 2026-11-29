@@ -11,6 +11,14 @@
 
 Set `MACHINE_SEEDS=8` for a longer physics sweep (CI uses 5).
 
+## Soak Test (`npm run soak`)
+
+Every student's puzzle numbers come from their game code, so the unit tests can only sample codes. The soak test plays **every level start to finish with every passenger** using the hidden answers, for many random game codes, and checks the layout (ramp slopes, floor, machine overlap, height) for many more. It runs on all CPU cores and writes `artifacts/soak-report.json`. Any failing code can be replayed exactly with `npm run soak -- --code GC-XXXX-XXXX-XXXX`.
+
+**Result, November 29, 2026 (build 003 source):** 300 random game codes × 4 levels × 3 passengers = **3,600 full playthroughs, 3,600 reached the goal.** Layout checks on 5,000 more codes found **no problems.** It took 173 seconds on 16 threads.
+
+Timing note: one full Level 3 playthrough took about 0.4 s of computer time on a fast desktop running alone, and up to 4.5 s when 16 ran at once. A built-in check at puzzle creation would likely take several seconds on classroom Chromebooks, so puzzles are verified by this offline soak test instead.
+
 ## Calibration Record
 
 The doorway's acceptance window was measured, not assumed: a kicker speed of 1.8 m/s and a sill offset of 10.5 cm give a clean ±4 cm window for every passenger and doorway height from 30 to 130 cm, with no "lucky hop" pockets. A faster kicker (2.4 m/s) produced a hop pocket around −6 cm and was rejected. An earlier "car slams the top" mechanism for the elevator gave non-monotonic results and was replaced by the overspeed governor.
