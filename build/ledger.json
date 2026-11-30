@@ -260,6 +260,16 @@
       "fullId": "0.1.0_Unassigned_local-abigail_build-016_20261130T000847Z_gb73a5711ab86_dirty-afd0c565_web",
       "sourceRevision": "b73a5711ab86f107e54511642dd32f092a54cfb9",
       "completedAtUtc": "2026-11-30T00:08:47.650Z"
+    },
+    {
+      "key": "local-abigail/17",
+      "scope": "local-abigail",
+      "ordinal": 17,
+      "status": "success",
+      "reservedAtUtc": "2026-11-30T01:34:55.094Z",
+      "fullId": "0.1.0_Unassigned_local-abigail_build-017_20261130T013455Z_g0366dcf42915_dirty-afd0c565_web",
+      "sourceRevision": "0366dcf429151ee6e86fe785ff76b5dba6b59779",
+      "completedAtUtc": "2026-11-30T01:34:55.231Z"
     }
   ]
 }
