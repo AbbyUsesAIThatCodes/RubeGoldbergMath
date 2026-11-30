@@ -16,7 +16,8 @@ import { Contraption, layoutLevel } from '../src/sim/contraption.js';
 import { CARGO_ORDER } from '../src/sim/common.js';
 import { newSessionId } from '../src/log/codec.js';
 
-const LEVEL_IDS = Object.keys(LEVELS);
+// SOAK_LEVELS=level1,level2 limits the soak to some levels (worker threads inherit it).
+const LEVEL_IDS = process.env.SOAK_LEVELS ? process.env.SOAK_LEVELS.split(',').filter((id) => LEVELS[id]) : Object.keys(LEVELS);
 
 function playCode(code) {
   const out = [];

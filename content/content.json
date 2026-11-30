@@ -1,0 +1,500 @@
+{
+  "format": "great-contraption-content",
+  "formatVersion": 1,
+  "about": "Everything here is words and level layouts the game shows to students. Edit it with teacher/Workshop.html, not by hand. Machine physics and puzzle-number rules stay in src/sim.",
+  "levels": {
+    "tutorial": {
+      "title": "Getting Started",
+      "subtitle": "Tutorial",
+      "mode": "learn",
+      "blurb": "Meet one lever, one pulley, and one gear machine. The coach walks you through each one.",
+      "nodes": ["seesaw", "tackle", "rack"]
+    },
+    "level1": {
+      "title": "The Barnyard Express",
+      "subtitle": "Level 1",
+      "mode": "challenge",
+      "blurb": "Four machines: a lever, a pulley, and two gear puzzles.",
+      "nodes": ["seesaw", "holes", "tackle", "wheel"]
+    },
+    "level2": {
+      "title": "The Clocktower Climb",
+      "subtitle": "Level 2",
+      "mode": "challenge",
+      "blurb": "Six machines. Meet second- and third-class levers, a motor hoist, and rack-and-pinion gears.",
+      "nodes": ["flipper", "holes", "rack", "wheel", "wheelbarrow", "hoist"]
+    },
+    "level3": {
+      "title": "The Grand Contraption",
+      "subtitle": "Level 3",
+      "mode": "challenge",
+      "blurb": "Thirteen machines in one long chain reaction. Every kind of lever, pulley, and gear puzzle.",
+      "nodes": ["seesaw", "holes", "elevator", "wheel", "flipper", "rack2", "holes", "hoist", "wheel", "wheelbarrow", "tackle", "holes", "rack"]
+    }
+  },
+  "challengeOrder": ["level1", "level2", "level3"],
+  "machines": {
+    "seesaw": {
+      "title": "Seesaw Lift",
+      "subtitle": "First-Class Lever",
+      "blurb": "A hanging effort weight pushes one end of the beam down. The other end lifts the carrier. Slide the fulcrum to trade force for distance.",
+      "variables": {
+        "fulcrum": {
+          "label": "Effort Arm",
+          "help": "Distance from the effort end to the fulcrum"
+        }
+      }
+    },
+    "wheelbarrow": {
+      "title": "Winch Wheelbarrow",
+      "subtitle": "Second-Class Lever",
+      "blurb": "The fulcrum is at one end and a winch pulls up the other end. The carrier is in the middle. Slide the fulcrum to change both arms.",
+      "variables": {
+        "loadArm": {
+          "label": "Load Arm",
+          "help": "Distance from the fulcrum to the carrier"
+        }
+      }
+    },
+    "flipper": {
+      "title": "Piston Flipper",
+      "subtitle": "Third-Class Lever",
+      "blurb": "A piston pushes up between the fulcrum and the carrier. It moves a short distance with a big force, and the carrier moves far.",
+      "variables": {
+        "effortArm": {
+          "label": "Effort Arm",
+          "help": "Distance from the fulcrum to the piston"
+        }
+      }
+    },
+    "tackle": {
+      "title": "Block And Tackle",
+      "subtitle": "Choose The Strands",
+      "blurb": "A counterweight falls and pulls the rope. More supporting strands make the effort easier, but the carrier rises a shorter distance.",
+      "variables": {
+        "strands": {
+          "label": "Supporting Strands",
+          "help": "Rope strands that hold up the moving pulley block"
+        }
+      }
+    },
+    "elevator": {
+      "title": "Sandbag Elevator",
+      "subtitle": "Choose The Effort Force",
+      "blurb": "Fill the bucket with sandbags: enough to lift the load, but not so much that the car speeds past 1 m/s and trips the safety brake.",
+      "variables": {
+        "bags": {
+          "label": "Sandbags In The Bucket",
+          "help": "Each sandbag adds weight to the effort bucket"
+        }
+      }
+    },
+    "hoist": {
+      "title": "Motor Hoist",
+      "subtitle": "Strands And Rope Length",
+      "blurb": "A winch motor has a limited pull. Pick enough strands for the motor to lift the load, then reel in just enough rope.",
+      "variables": {
+        "strands": {
+          "label": "Supporting Strands",
+          "help": "Rope strands that hold up the moving pulley block"
+        },
+        "rope": {
+          "label": "Rope Reeled In",
+          "help": "How much rope the winch pulls in (the effort distance)"
+        }
+      }
+    },
+    "rack": {
+      "title": "Rack And Pinion Lift",
+      "subtitle": "Rotary To Linear",
+      "blurb": "The motor turns the driver gear. The driven gear turns the pinion, and the pinion pushes the rack up. Rotary motion becomes linear motion.",
+      "variables": {
+        "driverA": {
+          "label": "Driver Gear",
+          "help": "Teeth on the motor gear"
+        },
+        "drivenB": {
+          "label": "Driven Gear",
+          "help": "Teeth on the gear that turns the pinion"
+        }
+      }
+    },
+    "rack2": {
+      "title": "Compound Gear Lift",
+      "subtitle": "Two Gear Pairs",
+      "blurb": "Two gear pairs work together. Multiply the two gear ratios to find how far the pinion turns, then how far the rack lifts.",
+      "variables": {
+        "driverA": {
+          "label": "Gear A (Driver)",
+          "help": "Teeth on the motor gear"
+        },
+        "drivenB": {
+          "label": "Gear B (Driven)",
+          "help": "Teeth on the gear that A turns"
+        },
+        "driverC": {
+          "label": "Gear C (Driver)",
+          "help": "Teeth on the gear sharing a shaft with B"
+        },
+        "drivenD": {
+          "label": "Gear D (Driven)",
+          "help": "Teeth on the gear that turns the pinion"
+        }
+      }
+    },
+    "holes": {
+      "title": "Hole Aligner",
+      "subtitle": "Line Up Two Spinning Holes",
+      "blurb": "Two spinning plates each have a hole. The ball drops through only when both holes are under the tube at the same moment.",
+      "variables": {
+        "driverA": {
+          "label": "Top Gear (Driver)",
+          "help": "Teeth on the motor gear that spins the top plate"
+        },
+        "drivenB": {
+          "label": "Bottom Gear (Driven)",
+          "help": "Teeth on the gear that spins the bottom plate"
+        }
+      }
+    },
+    "wheel": {
+      "title": "Sorting Wheel",
+      "subtitle": "Stop At The Exit Door",
+      "blurb": "A crank turns the driver gear a set number of times. The big wheel turns with the driven gear. The exit door only opens if the pocket stops right in front of it.",
+      "variables": {
+        "driverA": {
+          "label": "Crank Gear (Driver)",
+          "help": "Teeth on the gear the crank turns"
+        },
+        "drivenB": {
+          "label": "Wheel Gear (Driven)",
+          "help": "Teeth on the gear that turns the wheel"
+        }
+      }
+    }
+  },
+  "coach": [
+    {
+      "id": "welcome",
+      "title": "Welcome To The Workshop",
+      "body": "This is a **[[chain-reaction|chain reaction machine]]**. Each machine passes your passenger to the next one until it reaches the goal.\n\nPick a passenger at the top of the screen. Heavier passengers need more [[effort-force|effort force]]!\n\nThe yellow-and-black striped parts are [[hand-off-parts|hand-off parts]]. They just pass your passenger along. The math is in the levers, pulleys, and gears."
+    },
+    {
+      "id": "select-lever",
+      "title": "Meet Machine 1: A Lever",
+      "body": "Click **machine 1, the Seesaw Lift**. You can click the machine itself or its number tag."
+    },
+    {
+      "id": "read-lever",
+      "title": "Read The Lever",
+      "body": "A [[lever]] turns around a [[fulcrum]]. The teal bar is the [[effort-arm|effort arm]]. The orange bar is the [[load-arm|load arm]].\n\n**[[mechanical-advantage|Mechanical advantage]] = effort arm ÷ load arm.**\n\nMove the **Effort Arm** slider and watch the arms and arrows change."
+    },
+    {
+      "id": "test-lever",
+      "title": "Force Or Distance?",
+      "body": "A bigger MA means you need **less force**, but the load moves a **shorter distance**. That is the [[trade-off|force–distance trade-off]].\n\nFind the fulcrum spot that lifts the carrier **exactly to the doorway** (check the yellow ruler) while the effort weight is still strong enough. Then press **Test This Part**.",
+      "hint": "Use the math box: the lift must match the doorway height, and the effort weight must be bigger than the effort needed."
+    },
+    {
+      "id": "select-pulley",
+      "title": "Machine 2: Block And Tackle",
+      "body": "Nice lifting! Now click **machine 2**, a [[block-and-tackle|block and tackle]]."
+    },
+    {
+      "id": "test-pulley",
+      "title": "Count The Strands",
+      "body": "Count the numbered [[supporting-strand|supporting strands]]. For pulleys, **MA = the number of supporting strands**.\n\nMore strands: the counterweight can be lighter, but the carrier rises **effort distance ÷ strands**. Choose strands so the carrier stops at the doorway, then test it.",
+      "hint": "The counterweight falls a set distance. Divide that distance by the number of strands to find the lift."
+    },
+    {
+      "id": "select-gear",
+      "title": "Machine 3: Rack And Pinion",
+      "body": "Last one! Click **machine 3**. Its [[gear|gears]] turn [[rotary-motion|rotary motion]] into [[linear-motion|linear motion]]."
+    },
+    {
+      "id": "test-gear",
+      "title": "Gear Ratio",
+      "body": "**[[gear-ratio|Gear ratio]] = driven teeth ÷ driver teeth.**\n\nThe motor turns the [[driver-gear|driver]] a set number of times. The [[driven-gear|driven gear]] turns **motor turns ÷ gear ratio** times, and every pinion turn lifts the rack a set distance. Pick gears that lift to the doorway, then test.",
+      "hint": "Lift = (motor turns ÷ gear ratio) × distance per pinion turn."
+    },
+    {
+      "id": "run",
+      "title": "Run The Whole Contraption!",
+      "body": "Every part works by itself. Now press **Run The Whole Machine** and watch the chain reaction!"
+    },
+    {
+      "id": "done",
+      "title": "Tutorial Complete",
+      "body": "You used a **lever**, a **pulley**, and **gears**, and you matched force and distance with math. You are ready for the Challenge levels!"
+    }
+  ],
+  "glossary": {
+    "simple-machine": {
+      "term": "Simple Machine",
+      "def": "A basic device that changes the size or direction of a force. Levers, pulleys, and gears (wheels and axles) are simple machines.",
+      "group": "Big Ideas"
+    },
+    "mechanical-advantage": {
+      "term": "Mechanical Advantage (MA)",
+      "def": "How many times a machine multiplies your force. MA = [[load-force|load force]] ÷ [[effort-force|effort force]]. An MA of 3 means you push with ⅓ of the force, but you must move 3 times as far.",
+      "group": "Big Ideas"
+    },
+    "ideal-mechanical-advantage": {
+      "term": "Ideal Mechanical Advantage (IMA)",
+      "def": "The mechanical advantage of a perfect machine with no friction. For a lever, IMA = [[effort-arm|effort arm]] ÷ [[load-arm|load arm]]. This game uses ideal machines.",
+      "group": "Big Ideas"
+    },
+    "work": {
+      "term": "Work",
+      "def": "Force × distance. A machine cannot create work. If it lowers the force you need, you pay for it by moving a longer distance: [[effort-force|effort force]] × [[effort-distance|effort distance]] = [[load-force|load force]] × [[load-distance|load distance]].",
+      "group": "Big Ideas"
+    },
+    "trade-off": {
+      "term": "Force–Distance Trade-Off",
+      "def": "Every simple machine trades force for distance. Less force means more distance. More force means less distance.",
+      "group": "Big Ideas"
+    },
+    "effort-force": {
+      "term": "Effort Force",
+      "def": "The push or pull you put into a machine. In this game it comes from a weight, a winch, a piston, or a motor. Measured in [[newton|newtons]].",
+      "group": "Forces And Distances"
+    },
+    "load-force": {
+      "term": "Load Force",
+      "def": "The weight the machine has to move: here, your passenger. Also called the resistance force. Measured in [[newton|newtons]].",
+      "group": "Forces And Distances"
+    },
+    "effort-distance": {
+      "term": "Effort Distance",
+      "def": "How far the [[effort-force|effort]] moves while the machine works. For a lever it depends on the [[effort-arm|effort arm]].",
+      "group": "Forces And Distances"
+    },
+    "load-distance": {
+      "term": "Load Distance",
+      "def": "How far the load moves. Load distance = [[effort-distance|effort distance]] ÷ [[mechanical-advantage|MA]].",
+      "group": "Forces And Distances"
+    },
+    "newton": {
+      "term": "Newton (N)",
+      "def": "The metric unit of force. An apple weighs about 1 N. The game rounds weights to friendly numbers.",
+      "group": "Forces And Distances"
+    },
+    "weight": {
+      "term": "Weight",
+      "def": "The pull of gravity on an object, measured in [[newton|newtons]]. Pip weighs 12 N, Henrietta 24 N, and Cria 96 N in this game.",
+      "group": "Forces And Distances"
+    },
+    "centimeter": {
+      "term": "Centimeter (cm)",
+      "def": "One hundredth of a meter. The yellow rulers on each lift are marked every centimeter, with numbers every 10 cm.",
+      "group": "Forces And Distances"
+    },
+    "lever": {
+      "term": "Lever",
+      "def": "A rigid bar that turns around a [[fulcrum|fulcrum]]. Where you put the fulcrum, effort, and load decides the [[lever-class|class]].",
+      "group": "Levers"
+    },
+    "fulcrum": {
+      "term": "Fulcrum",
+      "def": "The fixed point a [[lever|lever]] turns around (the pivot).",
+      "group": "Levers"
+    },
+    "effort-arm": {
+      "term": "Effort Arm",
+      "def": "The distance from the [[fulcrum|fulcrum]] to where the [[effort-force|effort]] pushes or pulls.",
+      "group": "Levers"
+    },
+    "load-arm": {
+      "term": "Load Arm",
+      "def": "The distance from the [[fulcrum|fulcrum]] to the load. Also called the resistance arm.",
+      "group": "Levers"
+    },
+    "lever-class": {
+      "term": "Lever Classes",
+      "def": "Levers are sorted by what is in the middle. [[first-class|First class]]: fulcrum in the middle. [[second-class|Second class]]: load in the middle. [[third-class|Third class]]: effort in the middle.",
+      "group": "Levers"
+    },
+    "first-class": {
+      "term": "First-Class Lever",
+      "def": "The [[fulcrum|fulcrum]] is between the effort and the load, like a seesaw. The effort and load move in opposite directions.",
+      "group": "Levers"
+    },
+    "second-class": {
+      "term": "Second-Class Lever",
+      "def": "The load is between the [[fulcrum|fulcrum]] and the effort, like a wheelbarrow. MA is always more than 1.",
+      "group": "Levers"
+    },
+    "third-class": {
+      "term": "Third-Class Lever",
+      "def": "The effort is between the [[fulcrum|fulcrum]] and the load, like a broom or your forearm. MA is less than 1: you need more force, but the load moves farther and faster.",
+      "group": "Levers"
+    },
+    "pulley": {
+      "term": "Pulley",
+      "def": "A wheel with a groove for a rope. Pulleys can change the direction of a force, and groups of pulleys can multiply it.",
+      "group": "Pulleys"
+    },
+    "fixed-pulley": {
+      "term": "Fixed Pulley",
+      "def": "A [[pulley|pulley]] attached to something that does not move. It only changes the direction of the pull (MA = 1).",
+      "group": "Pulleys"
+    },
+    "movable-pulley": {
+      "term": "Movable Pulley",
+      "def": "A [[pulley|pulley]] that rides up and down with the load. It adds [[supporting-strand|supporting strands]].",
+      "group": "Pulleys"
+    },
+    "block-and-tackle": {
+      "term": "Block And Tackle",
+      "def": "A set of [[fixed-pulley|fixed]] and [[movable-pulley|movable pulleys]] with one rope. Its MA equals the number of [[supporting-strand|supporting strands]].",
+      "group": "Pulleys"
+    },
+    "supporting-strand": {
+      "term": "Supporting Strand",
+      "def": "A section of rope that holds up the moving pulley block. Each one carries an equal share of the load, so MA = number of supporting strands. The strands are numbered in the game.",
+      "group": "Pulleys"
+    },
+    "counterweight": {
+      "term": "Counterweight",
+      "def": "A weight hung on the other side of a rope or lever to provide the [[effort-force|effort force]].",
+      "group": "Pulleys"
+    },
+    "gear": {
+      "term": "Gear",
+      "def": "A wheel with teeth. When two gears mesh, turning one turns the other the opposite way.",
+      "group": "Gears"
+    },
+    "driver-gear": {
+      "term": "Driver Gear",
+      "def": "The [[gear|gear]] that gets turned by the motor or crank. It drives the other gear.",
+      "group": "Gears"
+    },
+    "driven-gear": {
+      "term": "Driven Gear",
+      "def": "The [[gear|gear]] that is turned by the [[driver-gear|driver gear]]. Driven turns = driver turns ÷ [[gear-ratio|gear ratio]].",
+      "group": "Gears"
+    },
+    "gear-ratio": {
+      "term": "Gear Ratio (GR)",
+      "def": "GR = [[driven-gear|driven]] teeth ÷ [[driver-gear|driver]] teeth. A ratio of 2:1 means the driver turns twice for every one turn of the driven gear. A bigger ratio is slower but stronger.",
+      "group": "Gears"
+    },
+    "teeth": {
+      "term": "Teeth",
+      "def": "The bumps around a [[gear|gear]]. Meshing gears pass the same number of teeth each second, which is why tooth counts set the [[gear-ratio|gear ratio]].",
+      "group": "Gears"
+    },
+    "compound-gear-train": {
+      "term": "Compound Gear Train",
+      "def": "Two or more gear pairs where two gears share one shaft. Multiply the [[gear-ratio|gear ratios]] of each pair to get the total ratio.",
+      "group": "Gears"
+    },
+    "rack-and-pinion": {
+      "term": "Rack And Pinion",
+      "def": "A small round gear (the pinion) meshed with a straight toothed bar (the rack). It turns [[rotary-motion|rotary motion]] into [[linear-motion|linear motion]].",
+      "group": "Gears"
+    },
+    "rotary-motion": {
+      "term": "Rotary Motion",
+      "def": "Motion in a circle, like a spinning wheel or gear.",
+      "group": "Gears"
+    },
+    "linear-motion": {
+      "term": "Linear Motion",
+      "def": "Motion in a straight line, like a rack sliding up.",
+      "group": "Gears"
+    },
+    "torque": {
+      "term": "Torque",
+      "def": "A turning force. A bigger [[gear-ratio|gear ratio]] gives the driven gear more torque but fewer turns.",
+      "group": "Gears"
+    },
+    "turn": {
+      "term": "Turn (Revolution)",
+      "def": "One full trip around a circle (360°). Half a turn is 180°; a quarter turn is 90°.",
+      "group": "Gears"
+    },
+    "hand-off-parts": {
+      "term": "Hand-Off Parts",
+      "def": "The yellow-and-black striped parts that pass your passenger from one machine to the next: the [[gate|gates]], [[kicker|kickers]], and [[exit-door|exit doors]]. They are not part of the math.",
+      "group": "Machine Parts"
+    },
+    "gate": {
+      "term": "Gate",
+      "def": "A striped wall that holds your passenger in place. The carrier gate drops into the floor when the lift stops. The start gate drops when you press Run.",
+      "group": "Machine Parts"
+    },
+    "kicker": {
+      "term": "Kicker",
+      "def": "A striped paddle with a spring. It flips up behind your passenger, then pushes it toward the next machine at the same speed every time.",
+      "group": "Machine Parts"
+    },
+    "exit-door": {
+      "term": "Exit Door",
+      "def": "The striped door on the Sorting Wheel. It slides open only after the crank stops. If the pocket is not lined up with it, your passenger stays stuck.",
+      "group": "Machine Parts"
+    },
+    "governor": {
+      "term": "Overspeed Governor",
+      "def": "A safety device on elevators. If the car goes too fast, it grabs the rail and stops the car. In this game it trips at 1 m/s.",
+      "group": "Machine Parts"
+    },
+    "winch": {
+      "term": "Winch",
+      "def": "A drum that winds up rope, turned by a motor or crank. Its pull is the [[effort-force|effort force]].",
+      "group": "Machine Parts"
+    },
+    "piston": {
+      "term": "Piston",
+      "def": "A rod that pushes straight out of a cylinder. Its push is the [[effort-force|effort force]] and its stroke is the [[effort-distance|effort distance]].",
+      "group": "Machine Parts"
+    },
+    "chain-reaction": {
+      "term": "Chain Reaction Machine",
+      "def": "A machine where each part sets off the next one, so a simple job happens in a long, silly, wonderful way.",
+      "group": "Big Ideas"
+    }
+  },
+  "formulas": [
+    {
+      "name": "Mechanical Advantage",
+      "formula": "MA = Load Force ÷ Effort Force"
+    },
+    {
+      "name": "Lever MA",
+      "formula": "MA = Effort Arm ÷ Load Arm"
+    },
+    {
+      "name": "Pulley MA",
+      "formula": "MA = Number Of Supporting Strands"
+    },
+    {
+      "name": "Effort Needed",
+      "formula": "Effort Force = Load Force ÷ MA"
+    },
+    {
+      "name": "How Far The Load Moves",
+      "formula": "Load Distance = Effort Distance ÷ MA"
+    },
+    {
+      "name": "Work In = Work Out",
+      "formula": "Effort Force × Effort Distance = Load Force × Load Distance"
+    },
+    {
+      "name": "Gear Ratio",
+      "formula": "GR = Driven Teeth ÷ Driver Teeth"
+    },
+    {
+      "name": "Driven Gear Turns",
+      "formula": "Driven Turns = Driver Turns ÷ GR"
+    },
+    {
+      "name": "Compound Gear Ratio",
+      "formula": "GR = GR₁ × GR₂"
+    },
+    {
+      "name": "Rack And Pinion",
+      "formula": "Rack Distance = Pinion Turns × Distance Per Turn"
+    }
+  ]
+}

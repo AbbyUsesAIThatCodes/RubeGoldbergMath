@@ -65,6 +65,17 @@ From a terminal: `npm run read-log -- path\to\*.gclog --timeline`.
 * The seal stops casual editing. Someone who studies the game's source code could forge a log; this is a deterrent, not bank-grade security.
 * Two students on one computer account share one session. School Chromebooks with individual logins avoid this.
 
+## The Teacher Workshop
+
+`teacher/Workshop.html` is a teacher-only page that opens from your computer (Wick builds it and hands you the file). It is not on the student website. Nothing you type leaves your computer.
+
+* **Answer Key.** Type a student's **game code** (bottom of their screen, top of their log), pick the level and passenger, and see the answer for every machine with its given numbers. Check the passenger: changing it changes the numbers.
+* **Machine Inspector.** Pick any machine, passenger, and code. It shows the given numbers, the hidden answer, and what happens with every possible setting. Click a row to see the math panel a student would see. **Check With Physics** runs the real simulation for every setting and confirms it agrees with the math.
+* **Words And Levels.** Edit level titles, descriptions, and machine lists; machine names, descriptions, and setting labels; the tutorial coach; the vocabulary; and the formulas. Edits save on your computer as you type, and an orange dot marks anything changed. **Play It Through** runs a level start to finish for 5 game codes and every passenger.
+* **Export Edits.** Lists every change in plain English and checks it (for example, a vocabulary link to a term that does not exist). **Download Edits File** saves one file. Hand that file to Wick; you can also reopen it later to keep editing.
+
+**Timing:** changing the machines in a level gives every student new numbers for that level. Do that between units. Word changes are safe any time.
+
 ## Honest Limits Of The Simulation
 
 * The passenger is a real 2D physics body: gravity, bouncing, friction, rolling, and a little air drag and rolling resistance.

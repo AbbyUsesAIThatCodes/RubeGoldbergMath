@@ -12,7 +12,11 @@
     "read-log": "node tools/read-log.mjs",
     "build:reader": "node scripts/build-reader.mjs",
     "soak": "node tools/soak.mjs",
-    "audit:clip": "node tools/clip-audit.mjs"
+    "audit:clip": "node tools/clip-audit.mjs",
+    "build:workshop": "node scripts/build-workshop.mjs",
+    "build:teacher": "node scripts/build-reader.mjs && node scripts/build-workshop.mjs",
+    "content:import": "node tools/content-import.mjs",
+    "test:workshop": "node tests/workshop.mjs"
   },
   "dependencies": {
     "three": "0.180.0",

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Great Contraption · Teacher Workshop</title>
+<style>
+:root{
+  font-family:'Comic Sans MS','Comic Sans','Comic Neue',cursive;color:#163b39;background:#e4ecdf;
+  --ink:#163b39;--paper:#fffcf0;--line:#dde6da;--soft:#f4f8f1;
+  --lever:#714896;--pulley:#176b61;--gear:#b06a10;
+  --role-effort:#13786c;--role-load:#a85f0c;--role-fulcrum:#6f469a;--role-driver:#a06b06;--role-driven:#2a6fa1;
+  --good:#1f6b2b;--good-bg:#d7f0d5;--bad:#922b1b;--bad-bg:#fadcd5;--warn:#7a5a06;--warn-bg:#fff1c2;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:18px}
+main{max-width:1320px;margin:auto;background:var(--paper);border-radius:22px;padding:18px 24px 26px;box-shadow:0 8px 28px #153b3022}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header .lamp{font-size:34px}
+h1{margin:0;font-size:28px}
+h2{margin:18px 0 8px;font-size:22px}
+h3{margin:14px 0 6px;font-size:18px}
+.lede{margin:4px 0 0;max-width:900px}
+.status{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+nav{display:flex;gap:6px;margin:16px 0 4px;flex-wrap:wrap;border-bottom:3px solid #cfe0d4}
+nav button{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:14px 14px 0 0;background:#eaf2ea;color:var(--ink);padding:10px 18px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--ink);color:#fffceb}
+nav button .count[hidden]{display:none}
+nav button .count{display:inline-block;min-width:22px;border-radius:11px;background:#f5b83d;color:#3a2600;font-size:13px;margin-left:6px;padding:0 6px}
+section.tab{display:none}section.tab.on{display:block}
+button,select,input,textarea{font:inherit}
+button.btn{font-weight:700;border:1px solid #244d4540;border-radius:12px;background:#fffdf1;padding:7px 13px;cursor:pointer;color:var(--ink)}
+button.btn:hover{background:#f1f7ec}
+button.btn.primary{background:var(--ink);color:#fffceb}
+button.btn.small{padding:3px 9px;font-size:13px;border-radius:9px}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+label.btn{display:inline-block;font-weight:700;border:1px solid #244d4540;border-radius:12px;background:#fffdf1;padding:7px 13px;cursor:pointer}
+input[type=text],input:not([type]),select,textarea{border:1.5px solid #b9cbbf;border-radius:10px;padding:6px 9px;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:62px;resize:vertical;line-height:1.35}
+input.wide{width:100%}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.grid2{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);gap:18px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.card{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;background:#fff}
+.card.fam-lever{border-left:7px solid var(--lever)}.card.fam-pulley{border-left:7px solid var(--pulley)}.card.fam-gear{border-left:7px solid var(--gear)}
+.card h3{margin-top:0}
+.field{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:start;margin:6px 0}
+.field>span{font-weight:700;padding-top:6px;font-size:14px}
+.field.changed>span::after{content:' ●';color:#e08a00}
+.pill{display:inline-block;border-radius:10px;padding:2px 9px;font-weight:700;font-size:13px}
+.good{background:var(--good-bg);color:var(--good)}.bad{background:var(--bad-bg);color:var(--bad)}.warn{background:var(--warn-bg);color:var(--warn)}.edge{background:#e6e6f6;color:#3b3b8a}
+.muted{color:#6b7c75}.fine{font-size:13px;color:#55665f}
+.mono{font-family:Consolas,monospace}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef6f1;position:sticky;top:0;z-index:1}
+tr.pick{cursor:pointer}tr.pick:hover td{background:#f6faf3}tr.sel td{background:#e8f3ff}
+.scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.givens{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin:6px 0}
+.givens div{background:var(--soft);border-radius:10px;padding:6px 9px}
+.givens span{display:block;font-size:12px;font-weight:700;color:#55665f}
+.math{background:#f7fbf5;border-radius:12px;padding:10px 12px}
+.math .mrow{margin:6px 0}
+.math .lbl{font-weight:700;display:block;font-size:14px}
+.math .ok{color:var(--good);font-weight:700}.math .no{color:var(--bad);font-weight:700}
+.math .given{display:block;font-size:13px;color:#55665f}
+.role{font-weight:700}
+.role-effort{color:var(--role-effort)}.role-load{color:var(--role-load)}.role-fulcrum{color:var(--role-fulcrum)}.role-driver{color:var(--role-driver)}.role-driven{color:var(--role-driven)}
+.nodes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.node{display:flex;align-items:center;gap:2px;border-radius:12px;padding:3px 4px 3px 8px;background:var(--soft);border:1.5px solid var(--line)}
+.node.fam-lever{border-color:var(--lever)}.node.fam-pulley{border-color:var(--pulley)}.node.fam-gear{border-color:var(--gear)}
+.node b{font-size:13px;margin-right:3px}
+.node select{padding:2px 4px;border-radius:8px;font-size:13px}
+.node button{border:0;background:transparent;cursor:pointer;font-size:14px;padding:2px 4px;border-radius:6px}
+.node button:hover{background:#dfeadf}
+.issues li{margin:3px 0}
+.issues .e{color:var(--bad)}.issues .w{color:var(--warn)}
+.changes li{margin:3px 0}
+.preview{border:1.5px dashed #b9cbbf;border-radius:12px;padding:6px 12px;background:#fffef6;font-size:15px}
+.preview .term{font:inherit;font-weight:700;color:#0d6a8a;background:#e5f4fa;border:0;border-radius:6px;padding:0 4px;text-decoration:underline dotted}
+.answer-table td:first-child{font-weight:700;width:40px}
+.banner{border-radius:14px;padding:10px 14px;margin:10px 0}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.subnav button{font:inherit;font-weight:700;font-size:14px;border:1.5px solid #b9cbbf;border-radius:20px;background:#fff;padding:4px 12px;cursor:pointer}
+.subnav button[aria-pressed=true]{background:#1f8a7d;color:#fff;border-color:#1f8a7d}
+.progress{height:10px;border-radius:5px;background:#e7efe5;overflow:hidden;width:220px;display:inline-block;vertical-align:middle}
+.progress i{display:block;height:100%;background:#1f8a7d;width:0}
+:focus-visible{outline:3px solid #f5b83d;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="lamp" aria-hidden="true">🛠️</span>
+    <div>
+      <h1>Teacher Workshop</h1>
+      <p class="lede">Look inside every machine, find any student's answers from their game code, and edit the game's words and levels. When you are done, download one edits file and hand it to Wick. <b>This page is for teachers only and is not part of the student website.</b> Nothing leaves this computer.</p>
+    </div>
+    <div class="status" id="status"></div>
+  </header>
+  <nav role="tablist" aria-label="Workshop sections">
+    <button role="tab" data-tab="answers" aria-selected="true">Answer Key</button>
+    <button role="tab" data-tab="inspect" aria-selected="false">Machine Inspector</button>
+    <button role="tab" data-tab="words" aria-selected="false">Words And Levels</button>
+    <button role="tab" data-tab="export" aria-selected="false">Export Edits <span class="count" id="change-count" hidden></span></button>
+  </nav>
+
+  <section class="tab on" id="tab-answers" role="tabpanel">
+    <h2>Answer Key</h2>
+    <p>Each student's numbers come from their <b>game code</b> (shown at the bottom of their game screen and at the top of their log file). Type it here to see the answer for every machine.</p>
+    <div class="row">
+      <label>Game Code <input id="ak-code" class="mono" placeholder="GC-XXXX-XXXX-XXXX" size="22" autocomplete="off" spellcheck="false"></label>
+      <label>Level <select id="ak-level"></select></label>
+      <label>Passenger <select id="ak-cargo"></select></label>
+    </div>
+    <div id="ak-out"></div>
+  </section>
+
+  <section class="tab" id="tab-inspect" role="tabpanel">
+    <h2>Machine Inspector</h2>
+    <p>Pick a machine and see its numbers, its hidden answer, and what happens with <b>every</b> possible setting. Click a row to see the math panel a student would see. <b>Check With Physics</b> runs the real simulation for every setting and makes sure it agrees with the math.</p>
+    <div class="row">
+      <label>Machine <select id="in-type"></select></label>
+      <label>Passenger <select id="in-cargo"></select></label>
+      <label>Game Code <input id="in-code" class="mono" size="22" spellcheck="false"></label>
+      <label>Free Play Puzzle # <select id="in-variant"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label>
+      <button class="btn small" id="in-random">New Random Code</button>
+    </div>
+    <div id="in-out"></div>
+  </section>
+
+  <section class="tab" id="tab-words" role="tabpanel">
+    <h2>Words And Levels</h2>
+    <p>Changes save on this computer as you type. A <span style="color:#e08a00">●</span> marks anything you changed. In coach text and definitions: a blank line starts a new paragraph, <b>**two stars**</b> make bold, and <span class="mono">[[term-id|words]]</span> makes a vocabulary button.</p>
+    <div class="subnav" id="words-nav"></div>
+    <div id="words-out"></div>
+  </section>
+
+  <section class="tab" id="tab-export" role="tabpanel">
+    <h2>Export Edits</h2>
+    <div class="grid2">
+      <div>
+        <h3>Your Changes</h3>
+        <div id="ex-changes"></div>
+        <h3>Checks</h3>
+        <div id="ex-issues"></div>
+      </div>
+      <div>
+        <h3>Download</h3>
+        <p>The edits file holds every change above. Give it to Wick, who runs <span class="mono">npm run content:import</span> on it: that checks it, runs the tests, and shows you the result before anything goes live.</p>
+        <label>Note For Wick (optional)<textarea id="ex-note" placeholder="What did you change, and why?"></textarea></label>
+        <div class="row"><button class="btn primary" id="ex-download">Download Edits File</button></div>
+        <h3>Other Tools</h3>
+        <div class="row">
+          <label class="btn" for="ex-open">Open An Edits File…</label><input type="file" id="ex-open" accept=".json" hidden>
+          <button class="btn" id="ex-reset">Throw Away All My Edits</button>
+        </div>
+        <p class="fine" id="ex-base"></p>
+      </div>
+    </div>
+  </section>
+</main>
+<script>/*WORKSHOP_BUNDLE*/</script>
+</body>
+</html>

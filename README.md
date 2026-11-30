@@ -62,6 +62,23 @@ Then open http://localhost:5173/.
 | `npm run read-log -- file.gclog --timeline` | Read logs from the command line |
 | `npm run soak` | Play every level start to finish for 300 random game codes (about 3 minutes) |
 | `npm run release` | Build and verify a Pages payload in `site/` |
+| `npm run build:workshop` | Build the teacher Workshop into `teacher/Workshop.html` (not committed, never published) |
+| `npm run test:workshop` | Browser checks for the Workshop, opened from disk |
+| `npm run content:import -- edits.json` | Bring a Workshop export into the game: merge, validate, test, and log it |
+
+## Content And The Teacher Workshop
+
+The words students see and the machines in each level live in one file, [`content/content.json`](content/content.json): level titles and machine lists, machine names and setting labels, the tutorial coach, the vocabulary, and the formulas. Physics and the rules that make each student's puzzle numbers stay in `src/sim`.
+
+The teacher edits content in the **Workshop** (`npm run build:workshop`, then open `teacher/Workshop.html`). It also has an answer key by game code and a machine inspector. Its **Export Edits** tab downloads one `contraption-edits-DATE.json` file. To bring that in:
+
+```powershell
+npm run content:import -- path\to\contraption-edits-DATE.json
+```
+
+The import merges the teacher's edits onto the current content (even if it changed since), stops on clashes or problems, prints every change in plain English, then runs the unit tests, a soak of any level whose machines changed, and a fresh build with the browser checks. If anything fails it puts the old content back. If everything passes it records the changes in [`docs/CONTENT_CHANGES.md`](docs/CONTENT_CHANGES.md). It never commits or publishes: open a PR, then release as usual. Add `--dry-run` to only look.
+
+The built Workshop is not committed: this repository is public, and an answer key by game code should not be one click away for students.
 
 ## Publishing
 
@@ -75,7 +92,8 @@ GitHub Pages must be set to **Source: GitHub Actions** once in the repository se
 
 ## More
 
-* [Teacher Guide](docs/TEACHER-GUIDE.md): the math for every machine, reading logs, honest limits
+* [Teacher Guide](docs/TEACHER-GUIDE.md): the math for every machine, reading logs, the Workshop, honest limits
+* [Content Changes](docs/CONTENT_CHANGES.md): every imported Workshop edit
 * [Verification](docs/VERIFICATION.md): what is tested and how
 * [Curricular Mapping](docs/CURRICULAR-MAPPING.md)
 * [Graphics](docs/GRAPHICS.md) and [Build Identity](docs/BUILD_IDENTITY.md)
