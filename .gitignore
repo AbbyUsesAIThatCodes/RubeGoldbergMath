@@ -4,3 +4,4 @@ artifacts/
 .build-state/
 *.log
 .claude/settings.local.json
+teacher/Workshop.html

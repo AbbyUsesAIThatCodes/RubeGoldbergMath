@@ -2,30 +2,11 @@
 import { MACHINES } from './machines/index.js';
 import { CARGO, rngFrom, hashString, allSettings } from './common.js';
 import { defaultsFor } from './machines/shared.js';
+import { CONTENT } from '../content/index.js';
 
-export const LEVELS = {
-  tutorial: {
-    id: 'tutorial', mode: 'learn', title: 'Getting Started', subtitle: 'Tutorial',
-    blurb: 'Meet one lever, one pulley, and one gear machine. The coach walks you through each one.',
-    nodes: ['seesaw', 'tackle', 'rack'],
-  },
-  level1: {
-    id: 'level1', mode: 'challenge', title: 'The Barnyard Express', subtitle: 'Level 1',
-    blurb: 'Four machines: a lever, a pulley, and two gear puzzles.',
-    nodes: ['seesaw', 'holes', 'tackle', 'wheel'],
-  },
-  level2: {
-    id: 'level2', mode: 'challenge', title: 'The Clocktower Climb', subtitle: 'Level 2',
-    blurb: 'Six machines. Meet second- and third-class levers, a motor hoist, and rack-and-pinion gears.',
-    nodes: ['flipper', 'holes', 'rack', 'wheel', 'wheelbarrow', 'hoist'],
-  },
-  level3: {
-    id: 'level3', mode: 'challenge', title: 'The Grand Contraption', subtitle: 'Level 3',
-    blurb: 'Thirteen machines in one long chain reaction. Every kind of lever, pulley, and gear puzzle.',
-    nodes: ['seesaw', 'holes', 'elevator', 'wheel', 'flipper', 'rack2', 'holes', 'hoist', 'wheel', 'wheelbarrow', 'tackle', 'holes', 'rack'],
-  },
-};
-export const CHALLENGE_ORDER = ['level1', 'level2', 'level3'];
+// Titles, blurbs, and the machines in each level come from content/content.json.
+export const LEVELS = Object.fromEntries(Object.entries(CONTENT.levels).map(([id, L]) => [id, { id, ...L }]));
+export const CHALLENGE_ORDER = CONTENT.challengeOrder;
 
 export function freePlayLevel(type) {
   const m = MACHINES[type];
