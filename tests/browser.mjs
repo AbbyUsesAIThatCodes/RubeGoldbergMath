@@ -89,6 +89,8 @@ await check('the panel has three sections and typed values snap to real choices'
 });
 
 // Screen position of a point in the 3D world.
+// Wait until the camera has finished gliding (slow software graphics, like CI, can take many seconds).
+const cameraSettled = () => page.waitForFunction(() => !window.__view.tween, null, { timeout: 30000 }).then(() => page.waitForTimeout(200));
 const worldToScreen = (x, y, z) => page.evaluate(([x, y, z]) => { const v = window.__view, r = v.renderer.domElement.getBoundingClientRect(), s = v.screenPoint(x, y, z); return { x: r.left + s.x, y: r.top + s.y }; }, [x, y, z]);
 
 await check('dragging the fulcrum in 3D moves it smoothly, the beam swings freely, and it settles on a real hole', async () => {
@@ -98,7 +100,7 @@ await check('dragging the fulcrum in 3D moves it smoothly, the beam swings freel
     const ans = A.state.configs[0].answer.fulcrum;
     A.setVar(0, 'fulcrum', ans >= 150 ? ans - 75 : ans + 75, 'button');
   });
-  await page.waitForTimeout(1500); // let the camera finish gliding to the machine
+  await cameraSettled();
   const info = await page.evaluate(() => { const A = window.__app, n = A.state.sim.nodes[0], g = n.geometry; return { preview: A.state.sim.preview, px: g.ox + n.mech.pivotX, py: g.oy + n.mech.pivotY, start: A.state.settings[0].fulcrum, target: A.state.configs[0].targetCm, answer: A.state.configs[0].answer.fulcrum }; });
   assert.equal(info.preview, 0, 'Learn mode previews the seesaw with free motion');
   // drag from the fulcrum toward the answer hole, stopping between holes
@@ -129,7 +131,7 @@ await check('dragging the fulcrum in 3D moves it smoothly, the beam swings freel
 
 await check('Challenge keeps the machine latched while dragging', async () => {
   await page.evaluate(() => { const A = window.__app; A.setMode('challenge', 'level1'); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); A.selectNode(0); });
-  await page.waitForTimeout(1500);
+  await cameraSettled();
   assert.equal(await page.evaluate(() => window.__app.state.sim.preview ?? null), null, 'no free motion in Challenge');
   const info = await page.evaluate(() => { const A = window.__app, n = A.state.sim.nodes[0], g = n.geometry; return { px: g.ox + n.mech.pivotX, py: g.oy + n.mech.pivotY }; });
   const a = await worldToScreen(info.px, info.py - 0.15, -0.44), b = await worldToScreen(info.px + 0.5, info.py - 0.15, -0.44);
@@ -260,7 +262,7 @@ await check('every machine has parts you can grab and drag in 3D', async () => {
   const want = { seesaw: ['fulcrum'], wheelbarrow: ['loadArm'], flipper: ['effortArm'], tackle: ['strands'], elevator: ['bags'], hoist: ['strands', 'rope'], rack: ['driverA', 'drivenB'], rack2: ['driverA', 'drivenB', 'driverC', 'drivenD'], holes: ['driverA', 'drivenB'], wheel: ['driverA', 'drivenB'] };
   for (const [t, keys] of Object.entries(want)) {
     await page.evaluate((type) => { const A = window.__app; A.state.mode = 'free'; A.loadLevel(`free-${type}`); A.selectNode(0); }, t);
-    await page.waitForTimeout(1300);
+    await cameraSettled();
     const found = await page.evaluate(() => {
       const v = window.__view, V = v.camera.position.constructor, out = {};
       v.machineGroup.traverse((o) => {
